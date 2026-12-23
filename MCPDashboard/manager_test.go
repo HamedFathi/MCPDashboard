@@ -679,7 +679,12 @@ func TestEditsToRepeatedNamesAreRefusedWithoutWriting(t *testing.T) {
 				cursor := getTarget(t, m, "cursor", "User")
 				writeFixture(t, cursor.Path, []byte(tc.input))
 				err := m.Act(getRow(t, m, cursor, "local"), action, Definition{Command: "bunx"})
-				if err == nil || !strings.Contains(err.Error(), cursor.Path+": configuration repeats a setting name; remove the duplicate and retry") {
+				// The error names the resolved file; temp folders are short names or links on some systems.
+				resolved, pathErr := filepath.EvalSymlinks(cursor.Path)
+				if pathErr != nil {
+					t.Fatal(pathErr)
+				}
+				if err == nil || !strings.Contains(err.Error(), resolved+": configuration repeats a setting name; remove the duplicate and retry") {
 					t.Fatalf("repeated name was not reported: %v", err)
 				}
 				if raw := readFixture(t, cursor.Path); string(raw) != tc.input {
