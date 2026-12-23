@@ -68,7 +68,7 @@
   - RED: 8130e92fc35794b77af14faab6f9088722a04df4, go test -tags ci -count=1 -run '^TestProbeDoesNotSendUnexpandedGeminiVariable$' -v . , exit codes 1 and 1, both runs: probe_gemini_variable_test.go:23: probe sent the variable reference instead of its value: HTTP 401: authenticate or check permissions in the target client
   - Severity suggestion: Medium - a working Gemini registration is reported as an authentication failure
 
-- [ ] BH-bh1223-H12-01
+- [x] BH-bh1223-H12-01
   - Description: When the selected workspace is the user's home folder (or two client files are symlinked together), exportProfile emits the same physical file as two destinations. Importing that profile back into the same setup always fails, so a backup made there cannot be restored there, in the UI or CLI.
   - Location: MCPDashboard/profile.go:111-172 exportProfile (no resolved-file deduplication; prepareProfileImport at :300 rejects the result)
   - Contract: README "Export and import profiles" ("Keep the generated file for reuse"; "An existing registration with the same name at the same destination is kept. Repeated imports do not create duplicates"); profile_ui.go intro "Back up your setup and reuse it"; UI text "You can import the same file again".

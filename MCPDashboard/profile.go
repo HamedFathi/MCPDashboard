@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"path/filepath"
+	"reflect"
 	"sort"
 	"strings"
 )
@@ -108,7 +109,12 @@ func portableTarget(t Target, d ProfileDestination) (object, object, error) {
 func (m Manager) exportProfile() (Profile, error) {
 	profile := Profile{Schema: profileSchema, Destinations: []ProfileDestination{}}
 	err := m.locked(func() error {
-		for _, t := range targets(m.Home, m.Project) {
+		list := targets(m.Home, m.Project)
+		shared := map[string]bool{}
+		for i, t := range list {
+			if shared[portableKey(t.ID, t.Scope)] {
+				continue
+			}
 			c, err := targetConfig(t, nil)
 			if err != nil {
 				return fmt.Errorf("export %s: %w", t.String(), err)
@@ -120,6 +126,31 @@ func (m Manager) exportProfile() (Profile, error) {
 			servers, err := child(c.values, t.Key, false)
 			if err != nil {
 				return fmt.Errorf("export %s: %w", t.String(), err)
+			}
+			for _, other := range list[i+1:] {
+				if other.ID != t.ID {
+					continue
+				}
+				same, err := targetConfig(other, nil)
+				if err != nil {
+					return fmt.Errorf("export %s: %w", other.String(), err)
+				}
+				if !includesFile([]string{c.file}, same.file) {
+					continue
+				}
+				shared[portableKey(other.ID, other.Scope)] = true
+				// Paused entries are stored per path, so a linked path to the same file can have its own.
+				parked, err := loadConfig(m.parkedFile(other), other.ID == "codex", nil)
+				if err != nil {
+					return fmt.Errorf("export paused %s: %w", other.String(), err)
+				}
+				for name, value := range parked.values {
+					current, exists := p.values[name]
+					if _, active := servers[name]; exists && !active && !reflect.DeepEqual(current, value) {
+						return fmt.Errorf("%s and %s share one file but have different paused entries named %q; rename or remove one before exporting", t.String(), other.String(), name)
+					}
+					p.values[name] = value
+				}
 			}
 			active, paused := object{}, object{}
 			if len(servers) > 0 {

@@ -250,3 +250,137 @@ func TestProfileImportIgnoresNullOptions(t *testing.T) {
 		t.Fatal("null options reported as restored", report, err)
 	}
 }
+
+func TestExportedProfileImportsWhenWorkspaceIsHomeFolder(t *testing.T) {
+	m := fixture(t)
+	m.Project = m.Home
+	cursor := getTarget(t, m, "cursor", "User")
+	if _, err := m.Add([]Target{cursor}, playwright(), nil); err != nil {
+		t.Fatal(err)
+	}
+	profile, err := m.exportProfile()
+	if err != nil {
+		t.Fatal(err)
+	}
+	plan, err := m.planProfile(profile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := m.importProfile(plan); err != nil {
+		t.Fatalf("could not import a profile into the setup that exported it: %v", err)
+	}
+	if entry := getRow(t, m, cursor, "playwright").entry; entry["command"] != "npx" {
+		t.Fatalf("existing registration changed: %v", entry)
+	}
+}
+
+func TestExportCombinesScopesSharingFileAndKeepsOtherClients(t *testing.T) {
+	m := fixture(t)
+	user, workspace := getTarget(t, m, "cursor", "User"), getTarget(t, m, "cursor", "Workspace")
+	vscode := getTarget(t, m, "vscode", "User")
+	writeFixture(t, user.Path, []byte(`{"mcpServers":{"user-paused":{"command":"npx"},"workspace-paused":{"command":"npx"}},"servers":{"editor":{"command":"npx"}}}`))
+	if err := os.MkdirAll(filepath.Dir(filepath.Dir(vscode.Path)), 0700); err != nil {
+		t.Fatal(err)
+	}
+	linkDirectory(t, filepath.Dir(user.Path), filepath.Dir(workspace.Path))
+	linkDirectory(t, filepath.Dir(user.Path), filepath.Dir(vscode.Path))
+	for name, target := range map[string]Target{"user-paused": user, "workspace-paused": workspace} {
+		if err := m.Act(getRow(t, m, target, name), "disable", Definition{}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	profile, err := m.exportProfile()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var exported []string
+	for _, d := range profile.Destinations {
+		exported = append(exported, d.Client+" "+d.Scope)
+	}
+	if strings.Join(exported, ",") != "cursor User,vscode User" {
+		t.Fatalf("unexpected destinations: %v", exported)
+	}
+	other := fixture(t)
+	other.Project = ""
+	plan, err := other.planProfile(profile)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := other.importProfile(plan); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"user-paused", "workspace-paused"} {
+		if !getRow(t, other, getTarget(t, other, "cursor", "User"), name).Parked {
+			t.Fatalf("%s is no longer paused", name)
+		}
+	}
+	getRow(t, other, getTarget(t, other, "vscode", "User"), "editor")
+}
+
+func TestExportFromHomeWorkspaceKeepsClaudeDisabledList(t *testing.T) {
+	m := fixture(t)
+	m.Project = m.Home
+	claude := getTarget(t, m, "claude", "User")
+	if _, err := m.Add([]Target{claude}, playwright(), nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.Act(getRow(t, m, claude, "playwright"), "disable", Definition{}); err != nil {
+		t.Fatal(err)
+	}
+	profile, err := m.exportProfile()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(profile.Destinations) != 1 || !includes(profile.Destinations[0].Disabled, "playwright") {
+		t.Fatalf("workspace disabled list was not exported: %+v", profile.Destinations)
+	}
+}
+
+func TestExportReportsConflictingPausedEntriesOfScopesSharingFile(t *testing.T) {
+	for _, test := range []struct {
+		name, workspaceToken string
+		active, conflict     bool
+	}{
+		{"identical", "first-secret", false, false},
+		{"different", "second-secret", false, true},
+		{"different but active", "second-secret", true, false},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			m := fixture(t)
+			user, workspace := getTarget(t, m, "cursor", "User"), getTarget(t, m, "cursor", "Workspace")
+			write := func(token string) {
+				writeFixture(t, user.Path, []byte(`{"mcpServers":{"docs":{"command":"npx","env":{"TOKEN":"`+token+`"}}}}`))
+			}
+			write("first-secret")
+			linkDirectory(t, filepath.Dir(user.Path), filepath.Dir(workspace.Path))
+			if err := m.Act(getRow(t, m, user, "docs"), "disable", Definition{}); err != nil {
+				t.Fatal(err)
+			}
+			write(test.workspaceToken)
+			if err := m.Act(getRow(t, m, workspace, "docs"), "disable", Definition{}); err != nil {
+				t.Fatal(err)
+			}
+			if test.active {
+				write("third-secret")
+			}
+			profile, err := m.exportProfile()
+			if !test.conflict {
+				if err != nil || len(profile.Destinations) != 1 {
+					t.Fatalf("export failed: %d destinations, %v", len(profile.Destinations), err)
+				}
+				return
+			}
+			if err == nil {
+				t.Fatal("conflicting paused entries were exported without an error")
+			}
+			for _, part := range []string{"docs", user.String(), workspace.String(), "rename or remove"} {
+				if !strings.Contains(err.Error(), part) {
+					t.Fatalf("error omits %q: %v", part, err)
+				}
+			}
+			if strings.Contains(err.Error(), "secret") {
+				t.Fatal("error exposes entry values")
+			}
+		})
+	}
+}
