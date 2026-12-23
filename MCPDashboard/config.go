@@ -263,6 +263,96 @@ func jsonDiff(path string, before, after object, ops *[]patchOp) {
 	}
 }
 
+// sameLine returns how much of extra continues the current line, stopping at its end or at a comment that spans lines.
+func sameLine(extra string) int {
+	n := 0
+	for n < len(extra) && extra[n] != '\n' {
+		size := 1
+		if strings.HasPrefix(extra[n:], "//") {
+			return n + strings.IndexByte(extra[n:], '\n')
+		} else if strings.HasPrefix(extra[n:], "/*") {
+			size = 4 + strings.Index(extra[n+2:], "*/")
+			if strings.Contains(extra[n:n+size], "\n") {
+				return n
+			}
+		}
+		n += size
+	}
+	return n
+}
+
+// removeMember deletes the member holding value and the comments on its line; hujson's own removal also takes comments below it.
+func removeMember(obj *hujson.Object, value *hujson.Value) {
+	i := 0
+	for &obj.Members[i].Value != value {
+		i++
+	}
+	isLast, trailingComma := i == len(obj.Members)-1, value.AfterExtra != nil
+	next := &obj.AfterExtra
+	if !isLast {
+		next = &obj.Members[i+1].Name.BeforeExtra
+	}
+
+	// Split the text above from the entry's own line. On a line shared with other text, a leading comment may not be ours.
+	above, start := string(obj.Members[i].Name.BeforeExtra), 0
+	for {
+		n := start + sameLine(above[start:])
+		if n == len(above) {
+			break
+		}
+		if above[n] == '\n' {
+			start = n + 1
+		} else {
+			start = n + strings.Index(above[n+2:], "*/") + 4
+		}
+	}
+	indent := ""
+	if start > 0 {
+		own := above[start:]
+		above, indent = above[:start], own[:len(own)-len(strings.TrimLeft(own, " \t"))]
+	}
+
+	below := string(value.AfterExtra)
+	below = below[sameLine(below):]
+	after := string(*next)
+	if below == "" {
+		if n := sameLine(after); n == len(after) && isLast {
+			after = after[len(strings.TrimRight(after, " \t")):]
+		} else if n < len(after) && after[n] == '\n' {
+			after = after[n:]
+		}
+	}
+	below += after
+
+	switch {
+	case strings.HasPrefix(below, "\n"):
+		if strings.HasSuffix(above, "\n") {
+			below = below[1:]
+		} else {
+			above = strings.TrimRight(above, " \t")
+		}
+	case !isLast:
+		above += indent
+		below = strings.TrimLeft(below, " \t")
+	case strings.TrimSpace(above) == "":
+		above = ""
+	}
+	*next = hujson.Extra(above + below)
+	obj.Members = append(obj.Members[:i], obj.Members[i+1:]...)
+
+	if n := len(obj.Members); n == 0 {
+		if strings.TrimSpace(above+below) == "" {
+			obj.AfterExtra = nil
+		}
+	} else if last := &obj.Members[n-1].Value; isLast && !trailingComma {
+		// A non-nil AfterExtra on the last value would be written as a trailing comma.
+		obj.AfterExtra = append(bytes.Clone(last.AfterExtra), obj.AfterExtra...)
+		last.AfterExtra = nil
+	} else if last.AfterExtra == nil && trailingComma && isLast {
+		last.AfterExtra = hujson.Extra{}
+	}
+}
+
 // Find returns the first of several equal names while values holds the last, so only a repeated name can miss.
 var errRepeatedName = errors.New("configuration repeats a setting name; remove the duplicate and retry")
 
@@ -299,7 +389,11 @@ func applyOp(v *hujson.Value, op patchOp) error {
 	if (op.Op == "add") != (target == nil) {
 		return errRepeatedName
 	}
-	if op.Op != "replace" {
+	if op.Op == "remove" {
+		removeMember(obj, target)
+		return nil
+	}
+	if op.Op == "add" {
 		patch, err := json.Marshal([]patchOp{{op.Op, op.Path, nil}})
 		if err != nil {
 			return err
@@ -307,17 +401,6 @@ func applyOp(v *hujson.Value, op patchOp) error {
 		if err = v.Patch(patch); err != nil {
 			return err
 		}
-	}
-	if op.Op == "remove" {
-		if n := len(obj.Members); n > 0 {
-			// A non-nil AfterExtra on the last value would be written as a trailing comma.
-			last := &obj.Members[n-1].Value
-			obj.AfterExtra = append(bytes.Clone(last.AfterExtra), obj.AfterExtra...)
-			last.AfterExtra = nil
-		} else if len(bytes.TrimSpace(obj.AfterExtra)) == 0 {
-			obj.AfterExtra = nil
-		}
-		return nil
 	}
 	_, isObject := op.Value.(map[string]any)
 	var oneLine bool

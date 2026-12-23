@@ -211,7 +211,7 @@
   - RED: 8130e92fc35794b77af14faab6f9088722a04df4, go test -race -tags ci -count=1 -run '^TestHTTPTestKeepsNewestResultWhenEarlierProbeFinishesLast$' -v . , exit 1 and 1, "earlier test replaced the newest result", no data race reported
   - Severity suggestion: Medium - misleading connection result; failure dialog was shown but also does not name the server
 
-- [ ] BH-bh1223-H02-03
+- [x] BH-bh1223-H02-03
   - Description: Removing a registration also deletes a commented-out server (any comment) on the lines below it when a blank line follows that comment.
   - Location: MCPDashboard/config.go:287 config.encode (hujson.Patch remove takes adjacent comments with the member)
   - Contract: README, Settings files: "JSONC comments outside changed values are retained."

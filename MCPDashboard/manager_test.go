@@ -597,3 +597,56 @@ func TestEnvironmentFileIsReportedAsEnvironmentAuthentication(t *testing.T) {
 		t.Fatalf("authentication = %q, want %q", row.Auth, "Environment")
 	}
 }
+
+func TestRemoveRegistrationPreservesCommentedServerBelowIt(t *testing.T) {
+	m := fixture(t)
+	cursor := getTarget(t, m, "cursor", "User")
+	writeFixture(t, cursor.Path, []byte(`{
+  "mcpServers": {
+    "first": {"command": "npx"},
+    // "spare": {"command": "uvx"},
+
+    "last": {"command": "npx"},
+  },
+}
+`))
+	if err := m.Act(getRow(t, m, cursor, "first"), "remove", Definition{}); err != nil {
+		t.Fatal(err)
+	}
+	if raw := readFixture(t, cursor.Path); !bytes.Contains(raw, []byte(`// "spare": {"command": "uvx"}`)) {
+		t.Fatalf("removing one registration deleted a comment outside it:\n%s", raw)
+	}
+}
+
+func TestRemoveMemberKeepsCommentsOutsideItsLine(t *testing.T) {
+	for _, tc := range []struct{ name, input, want string }{
+		{"first member", "{\n  // above\n  \"x\": 1, // same line\n  // below\n\n  \"b\" :2,\n}", "{\n  // above\n  // below\n\n  \"b\" :2,\n}"},
+		{"last member", "{\n  \"b\": 2, // two\n  \"x\": 1 // same line\n  // below\n}\n", "{\n  \"b\": 2 // two\n  // below\n}\n"},
+		{"last member with a trailing comma", "{\n  \"b\": 2,\n  \"x\": 1, /* same line */\n  /* below */\n}", "{\n  \"b\": 2,\n  /* below */\n}"},
+		{"only member", "{\n  /* above\n     too */\n  /* same line */ \"x\": 1\n  // below\n}", "{\n  /* above\n     too */\n  // below\n}"},
+		{"only member of one line", `{ "x": 1 /* same line */ }`, `{}`},
+		{"one-line object", `{"a": 1, /* unsure */ "x": 1, /* next */ "b": 2}`, `{"a": 1, /* unsure */ /* next */ "b": 2}`},
+		{"comma on the next line", "{\n  \"x\": 1 // same line\n  // below\n  , \"b\": 2}", "{\n  // below\n   \"b\": 2}"},
+		{"nested values", "{\n  \"x\": {\n    // inside\n  },\n  // below\n  \"b\": 2\n}", "{\n  // below\n  \"b\": 2\n}"},
+		{"Windows line endings", "{\r\n\t\"a\": 1,\r\n\t\"x\": 1 // same line\r\n\t// below\r\n}\r\n", "{\r\n\t\"a\": 1\r\n\t// below\r\n}\r\n"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c := &config{document: []byte(tc.input)}
+			var err error
+			if c.original, err = parseConfig(c.document, false); err != nil {
+				t.Fatal(err)
+			}
+			if c.values, err = parseConfig(c.document, false); err != nil {
+				t.Fatal(err)
+			}
+			delete(c.values, "x")
+			got, err := c.encode()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if string(got) != tc.want {
+				t.Fatalf("got:\n%s\nwant:\n%s", got, tc.want)
+			}
+		})
+	}
+}
