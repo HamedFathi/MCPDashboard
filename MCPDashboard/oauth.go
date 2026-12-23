@@ -86,13 +86,14 @@ func runOAuthHelper(args []string) int {
 		return 2
 	}
 	cmd := exec.Command(args[0], "mcp", args[1], args[2])
-	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
+	stdin, stdout, stderr := consoleStreams()
+	cmd.Stdin, cmd.Stdout, cmd.Stderr = stdin, stdout, stderr
 	err := cmd.Run()
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "MCP command failed:", err)
+		fmt.Fprintln(stderr, "MCP command failed:", err)
 	}
-	fmt.Print("\nPress Enter to close.")
-	_, _ = bufio.NewReader(os.Stdin).ReadString('\n')
+	fmt.Fprint(stdout, "\nPress Enter to close.")
+	_, _ = bufio.NewReader(stdin).ReadString('\n')
 	if err != nil {
 		return 1
 	}

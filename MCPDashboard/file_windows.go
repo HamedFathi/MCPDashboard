@@ -2,6 +2,7 @@ package main
 
 import (
 	"golang.org/x/sys/windows"
+	"os"
 	"os/exec"
 	"syscall"
 )
@@ -20,4 +21,18 @@ func replaceFile(source, target string) error {
 
 func configureConsole(cmd *exec.Cmd) {
 	cmd.SysProcAttr = &syscall.SysProcAttr{CreationFlags: windows.CREATE_NEW_CONSOLE}
+}
+
+// os/exec gives the helper null-device streams, so its new console must be opened by name.
+func consoleStreams() (stdin, stdout, stderr *os.File) {
+	in, err := os.OpenFile("CONIN$", os.O_RDWR, 0)
+	if err != nil {
+		return os.Stdin, os.Stdout, os.Stderr
+	}
+	out, err := os.OpenFile("CONOUT$", os.O_RDWR, 0)
+	if err != nil {
+		_ = in.Close()
+		return os.Stdin, os.Stdout, os.Stderr
+	}
+	return in, out, out
 }

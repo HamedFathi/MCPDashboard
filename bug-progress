@@ -90,7 +90,7 @@
   - RED: 8130e92fc35794b77af14faab6f9088722a04df4, command above, exit 1 and 1, both "copyable command contains unquoted shell syntax from the server name: claude mcp login docs; echo unexpected"
   - Severity suggestion: Medium - command injection from an untrusted workspace file, requires the user to paste and run the visible command
 
-- [ ] BH-bh1223-H11-02
+- [x] BH-bh1223-H11-02
   - Description: On Windows the OAuth helper is started in a new console, but its stdin, stdout and stderr are the null device. The client inherits them, so login/logout prompts, URLs and errors are invisible, input is impossible, and "Press Enter to close" reads EOF and closes the window at once.
   - Location: MCPDashboard/oauth.go:54-58 (oauthTerminal, windows case), MCPDashboard/file_windows.go:21 (configureConsole), MCPDashboard/oauth.go:89 (runOAuthHelper)
   - Contract: runOAuthHelper wires the client to os.Stdin/Stdout/Stderr, prints failures and waits for Enter; desktop.oauth tells the user "Continue in the client's terminal." os/exec documents that nil Stdin/Stdout/Stderr use os.DevNull, and syscall.StartProcess always passes them with STARTF_USESTDHANDLES, overriding the new console.
