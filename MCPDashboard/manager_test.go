@@ -534,3 +534,34 @@ func TestEncodeChangesOnlyEditedJSONMembers(t *testing.T) {
 		})
 	}
 }
+
+func TestConnectionChangeWithEmptyEnvironmentNeedsNoAuthConfirmation(t *testing.T) {
+	m := fixture(t)
+	claude := getTarget(t, m, "claude", "User")
+	writeFixture(t, claude.Path, []byte(`{"mcpServers":{"local":{"type":"stdio","command":"npx","args":["-y","server"],"env":{}}}}`))
+	if err := m.Act(getRow(t, m, claude, "local"), "connection", Definition{Command: "bunx", Args: []string{"server"}}); err != nil {
+		t.Fatalf("connection change without existing auth was refused: %v", err)
+	}
+	if command := getRow(t, m, claude, "local").entry["command"]; command != "bunx" {
+		t.Fatalf("connection change was not saved: %v", command)
+	}
+}
+
+func TestConnectionChangeWithEnvironmentRequiresAuthConfirmation(t *testing.T) {
+	m := fixture(t)
+	claude := getTarget(t, m, "claude", "User")
+	original := `{"mcpServers":{"local":{"type":"stdio","command":"npx","env":{"API_KEY":"${API_KEY}"},"headers":{}}}}`
+	writeFixture(t, claude.Path, []byte(original))
+	if err := m.Act(getRow(t, m, claude, "local"), "connection", Definition{Command: "bunx"}); err == nil || !strings.Contains(err.Error(), "confirm clearing") {
+		t.Fatalf("connection change with existing auth was not refused: %v", err)
+	}
+	if raw := string(readFixture(t, claude.Path)); raw != original {
+		t.Fatalf("refused change modified the file:\n%s", raw)
+	}
+	if err := m.Act(getRow(t, m, claude, "local"), "connection", Definition{Command: "bunx", ResetAuth: true}); err != nil {
+		t.Fatal(err)
+	}
+	if e := getRow(t, m, claude, "local").entry; len(e) != 2 || e["command"] != "bunx" {
+		t.Fatalf("changed entry = %v, want every auth field cleared", e)
+	}
+}

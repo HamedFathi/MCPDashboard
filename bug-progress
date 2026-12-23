@@ -345,7 +345,7 @@
   - RED: 8130e92fc35794b77af14faab6f9088722a04df4, `cd MCPDashboard && go test -tags ci -count=1 -run '^TestGeminiTypedURLIsListedAsStreamableHTTP$' -v .`, exit codes 1 and 1, both runs: `transport = "sse", want "http"`
   - Severity suggestion: Medium - every HTTP server added by current Gemini CLI is mislabeled and cannot be probed; no data is lost
 
-- [ ] BH-bh1223-H07-05
+- [x] BH-bh1223-H07-05
   - Description: Changing the command, arguments or URL of an entry with "env": {} is refused until the user confirms clearing authentication, although the entry holds none. Per hunter H03, the installed `claude mcp add` writes "env": {} for a server with no variables, so this affects ordinary Claude Code entries.
   - Location: MCPDashboard/manager.go:464-466 changeConnection (tests that an auth field exists, not that it holds anything)
   - Contract: README "Manage registrations": "When a connection changes, clearing its existing auth fields requires confirmation". The error itself says "confirm clearing existing authentication". An empty env object contains no authentication to clear.

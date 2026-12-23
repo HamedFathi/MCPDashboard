@@ -488,6 +488,21 @@ func (m Manager) Add(list []Target, d Definition, approvals map[string]*ConfigEr
 var connectionFields = []string{"command", "args", "url", "httpUrl"}
 var authFields = []string{"env", "env_vars", "envFile", "headers", "http_headers", "env_http_headers", "bearer_token_env_var", "headersHelper", "http_headers_helper", "auth", "authProviderType", "oauth", "oauth_client_id", "oauth_resource", "scopes"}
 
+func holdsAnything(value any) bool {
+	switch v := value.(type) {
+	case nil:
+		return false
+	case string:
+		return len(v) > 0
+	case map[string]any:
+		return len(v) > 0
+	case []any:
+		return len(v) > 0
+	default:
+		return true
+	}
+}
+
 func changeConnection(t Target, name string, e object, d Definition) error {
 	d.Name, d.Transport = name, targetTransport(t, e)
 	replacement, err := makeEntry(t, d)
@@ -513,7 +528,7 @@ func changeConnection(t Target, name string, e object, d Definition) error {
 		return nil
 	}
 	for _, field := range authFields {
-		if _, exists := e[field]; exists && !d.ResetAuth {
+		if holdsAnything(e[field]) && !d.ResetAuth {
 			return errors.New("confirm clearing existing authentication before changing the connection")
 		}
 		delete(e, field)
