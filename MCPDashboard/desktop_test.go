@@ -432,3 +432,45 @@ func TestEditConnectionRefusesArgumentEditsItCannotRepresent(t *testing.T) {
 		}
 	}
 }
+
+func TestSelectingClaudeUserWithoutWorkspaceShowsFilePath(t *testing.T) {
+	m := fixture(t)
+	m.Project = ""
+	claude := getTarget(t, m, "claude", "User")
+	if _, err := m.Add([]Target{claude}, playwright(), nil); err != nil {
+		t.Fatal(err)
+	}
+	app := test.NewApp()
+	defer app.Quit()
+	d := buildDesktop(app, m)
+	defer d.window.Close()
+	d.table.Select(widget.TableCellID{Row: 0, Col: 0})
+	if !strings.Contains(d.details.Text, claude.Path) {
+		t.Fatalf("selected registration details omit the file path: %q", d.details.Text)
+	}
+}
+
+func TestResumingPausedClaudeUserReportsUserDestination(t *testing.T) {
+	m := fixture(t)
+	m.Project = ""
+	claude := getTarget(t, m, "claude", "User")
+	plan, err := m.planProfile(Profile{Schema: profileSchema, Destinations: []ProfileDestination{{
+		Client: claude.ID, Scope: claude.Scope, Format: "json", Active: "{}",
+		Paused: `{"mcpServers":{"playwright":{"type":"stdio","command":"npx"}}}`,
+	}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := m.importProfile(plan); err != nil {
+		t.Fatal(err)
+	}
+	app := test.NewApp()
+	defer app.Quit()
+	d := buildDesktop(app, m)
+	defer d.window.Close()
+	d.table.Select(widget.TableCellID{Row: 0, Col: 0})
+	test.Tap(d.enable)
+	if want := "Updated playwright in " + claude.String() + "."; !strings.Contains(d.status.Text, want) {
+		t.Fatalf("resume status = %q, want %q", d.status.Text, want)
+	}
+}

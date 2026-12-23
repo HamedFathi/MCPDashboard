@@ -261,7 +261,7 @@ func (d *desktop) selection() {
 	if !ok {
 		d.details.SetText("Select a registration to manage it.")
 	} else if needsWorkspace {
-		d.details.SetText(r.Name + "  ·  Claude Code applies pause and resume per workspace.")
+		d.details.SetText(r.Name + "  ·  " + r.Target.Path + "  ·  Claude Code applies pause and resume per workspace.")
 		d.disable.SetText("Pause in workspace…")
 	} else {
 		d.details.SetText(r.Name + "  ·  " + r.Target.Path)
@@ -288,7 +288,7 @@ func (d *desktop) act(action string) {
 			return
 		}
 		message := "Updated " + r.Name + " in " + r.Target.String() + "."
-		if r.Target.Toggle == "claude" && action != "remove" {
+		if !r.Parked && r.Target.Toggle == "claude" && action != "remove" {
 			verb := "Paused"
 			if action == "enable" {
 				verb = "Resumed"

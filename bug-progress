@@ -178,7 +178,7 @@
   - RED: 8130e92fc35794b77af14faab6f9088722a04df4, go test -tags ci -count=1 -run '^TestProbeSendsConfiguredHostHeader$' -v . , exit codes 1 and 1, both runs: probe_host_header_test.go:23: probe did not send the configured Host header
   - Severity suggestion: Low - affects virtual-host routing setups
 
-- [ ] BH-bh1223-H18-01
+- [x] BH-bh1223-H18-01
   - Description: Selecting a Claude Code user registration while no workspace is selected shows only a pause hint and never the configuration file path, so the user cannot see which file the row comes from.
   - Location: MCPDashboard/main.go:264 desktop.selection (needsWorkspace branch)
   - Contract: README "Settings files, backups, and recovery": "Select a registration in the dashboard to see its exact file path." Every other selection shows Target.Path.
