@@ -289,7 +289,7 @@
   - Severity suggestion: Low - the wrong state is shown in the table and one Resume fixes it. Reviewer should weigh that the toggle is keyed by name in the client's own state and might be meant to outlive the registration; Claude Code's own removal behaviour was not established.
   - Alternate trigger: importing an enabled server of the same name after the removal (merged duplicate BH-bh1223-H20-01)
 
-- [ ] BH-bh1223-H06-02
+- [x] BH-bh1223-H06-02
   - Description: Pausing a server silently overwrites a different definition already parked under the same name. The parked one is hidden while the active one exists, is not backed up, and cannot be recovered.
   - Location: MCPDashboard/manager.go:558 Manager.Act, "disable" case; Manager.commit :609 skips backups of paused files; Manager.List :378 hides the parked row
   - Contract: README "Disable / pause": other supported scopes park the definition in local app data and restore it on resume. Sibling paths Manager.Add (:429) and prepareProfileImport treat a parked name as occupied and never overwrite it.

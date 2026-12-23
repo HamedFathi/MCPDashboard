@@ -578,6 +578,10 @@ func (m Manager) Act(row Registration, action string, d Definition) error {
 					project["disabledMcpServers"] = append(current, row.Name)
 				}
 			case !enable:
+				// An interrupted pause or resume leaves identical copies in both files.
+				if saved, exists := p.values[row.Name]; exists && !reflect.DeepEqual(saved, entry) {
+					return fmt.Errorf("a different paused %s is already saved for %s, and pausing would overwrite it; to recover it, delete %s from %s in a text editor and refresh (Remove here deletes both definitions)", row.Name, t.String(), row.Name, t.Path)
+				}
 				p.values[row.Name] = e
 				delete(servers, row.Name)
 			default:

@@ -270,3 +270,53 @@ func TestCommandChangeKeepsCommentsInUnchangedArguments(t *testing.T) {
 		t.Fatalf("changing the command lost the comment in unchanged arguments:\n%s", raw)
 	}
 }
+
+func TestPauseDoesNotDiscardAnotherPausedDefinitionWithTheSameName(t *testing.T) {
+	m := fixture(t)
+	cursor := getTarget(t, m, "cursor", "User")
+	spec := playwright()
+	spec.Args = []string{"--original-definition"}
+	if _, err := m.Add([]Target{cursor}, spec, nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.Act(getRow(t, m, cursor, spec.Name), "disable", Definition{}); err != nil {
+		t.Fatal(err)
+	}
+	// The client registers a different server under the paused name.
+	writeFixture(t, cursor.Path, []byte(`{"mcpServers":{"playwright":{"command":"replacement"}}}`))
+	pauseErr := m.Act(getRow(t, m, cursor, spec.Name), "disable", Definition{})
+
+	// Refusing the pause or keeping a copy are both safe outcomes.
+	kept := false
+	err := filepath.WalkDir(m.StateDir, func(path string, entry os.DirEntry, err error) error {
+		if err == nil && !entry.IsDir() && entry.Name() != "write.lock" {
+			kept = kept || bytes.Contains(readFixture(t, path), []byte("--original-definition"))
+		}
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !kept {
+		t.Fatalf("pause discarded the earlier paused definition without a copy; pause error = %v", pauseErr)
+	}
+}
+func TestPauseSucceedsWhenAnIdenticalCopyIsAlreadyPaused(t *testing.T) {
+	m := fixture(t)
+	cursor := getTarget(t, m, "cursor", "User")
+	spec := playwright()
+	if _, err := m.Add([]Target{cursor}, spec, nil); err != nil {
+		t.Fatal(err)
+	}
+	active := readFixture(t, cursor.Path)
+	if err := m.Act(getRow(t, m, cursor, spec.Name), "disable", Definition{}); err != nil {
+		t.Fatal(err)
+	}
+	writeFixture(t, cursor.Path, active)
+	if err := m.Act(getRow(t, m, cursor, spec.Name), "disable", Definition{}); err != nil {
+		t.Fatal(err)
+	}
+	if !getRow(t, m, cursor, spec.Name).Parked {
+		t.Fatal("identical copy was not paused")
+	}
+}
