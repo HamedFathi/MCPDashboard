@@ -189,7 +189,7 @@
   - RED: 8130e92fc35794b77af14faab6f9088722a04df4, go test -tags ci -count=1 -run '^TestSelectingClaudeUserWithoutWorkspaceShowsFilePath$' -v . , exit 1 and 1, "selected registration details omit the file path"
   - Severity suggestion: Low - missing documented information, no data impact
 
-- [ ] BH-bh1223-H18-02
+- [x] BH-bh1223-H18-02
   - Description: A parked (Paused) Claude Code user registration cannot be resumed from the desktop when no workspace is selected. Enable and Disable are both greyed out although Manager.Act resumes a parked entry without a workspace. The label wrongly describes it as a per-workspace pause.
   - Location: MCPDashboard/main.go:259 desktop.selection (needsWorkspace ignores r.Parked)
   - Contract: README "Disable / pause": parked definitions are kept in local app data and restored on resume; README: users upgrading "can reuse their ... paused registrations"; profile import accepts paused Claude Code user entries without a workspace. Only the disabledMcpServers toggle needs a workspace (Manager.Act "enable" handles parked entries before the claude case).

@@ -256,7 +256,7 @@ func enableButton(b *widget.Button, on bool) {
 }
 func (d *desktop) selection() {
 	r, ok := d.row()
-	needsWorkspace := ok && r.Target.Toggle == "claude" && d.manager.Project == ""
+	needsWorkspace := ok && !r.Parked && r.Target.Toggle == "claude" && d.manager.Project == ""
 	d.disable.SetText("Disable / pause")
 	if !ok {
 		d.details.SetText("Select a registration to manage it.")

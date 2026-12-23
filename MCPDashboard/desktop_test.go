@@ -137,3 +137,31 @@ func TestClaudeUserPauseWithoutWorkspace(t *testing.T) {
 		t.Fatal("resume did not restore the row")
 	}
 }
+
+func TestImportedPausedClaudeUserCanResumeWithoutWorkspace(t *testing.T) {
+	m := fixture(t)
+	m.Project = ""
+	claude := getTarget(t, m, "claude", "User")
+	plan, err := m.planProfile(Profile{Schema: profileSchema, Destinations: []ProfileDestination{{
+		Client: claude.ID, Scope: claude.Scope, Format: "json", Active: "{}",
+		Paused: `{"mcpServers":{"playwright":{"type":"stdio","command":"npx"}}}`,
+	}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if report, err := m.importProfile(plan); err != nil || report.Paused != 1 {
+		t.Fatal(report, err)
+	}
+	app := test.NewApp()
+	defer app.Quit()
+	d := buildDesktop(app, m)
+	defer d.window.Close()
+	d.table.Select(widget.TableCellID{Row: 0, Col: 0})
+	if row, ok := d.row(); !ok || row.State != "Paused" {
+		t.Fatalf("paused import is not selected: %+v", row)
+	}
+	test.Tap(d.enable)
+	if row := getRow(t, m, claude, "playwright"); row.State != "Registered" {
+		t.Fatalf("resume left the registration %q", row.State)
+	}
+}
