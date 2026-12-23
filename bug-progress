@@ -255,7 +255,7 @@
   - RED: 8130e92fc35794b77af14faab6f9088722a04df4, `cd MCPDashboard && go test -tags ci -count=1 -run '^TestCommandChangeKeepsCommentsInUnchangedArguments$' -v .`, exit codes 1 and 1, both runs: `changing the command lost the comment in unchanged arguments`
   - Severity suggestion: Low - only comments are lost, and a backup is kept
 
-- [ ] BH-bh1223-H07-03
+- [x] BH-bh1223-H07-03
   - Description: A registration created by a client under a name such as "My Server" is listed with Edit connection and Edit auth enabled, but both always fail with an error about the server name, which neither editor lets the user change.
   - Location: MCPDashboard/manager.go:95 Definition.validate, reached from changeConnection (:446-447, via makeEntry) and the auth branch of Manager.Act (:512-521)
   - Contract: README "Manage registrations" describes both edits for registrations without a name restriction. main.go selection() enables both buttons for such rows; pause, resume and remove accept them, and profile validation only rejects empty names. The naming rule is needed for new names, not for an existing key that is not being changed.

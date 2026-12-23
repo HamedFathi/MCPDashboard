@@ -333,3 +333,29 @@ func TestCodexConnectionChangeClearsOAuthScopes(t *testing.T) {
 		t.Fatalf("connection change kept the previous server's OAuth settings: %v", entry)
 	}
 }
+
+func TestEditsAcceptExistingClientServerName(t *testing.T) {
+	m := fixture(t)
+	cursor := getTarget(t, m, "cursor", "User")
+	writeFixture(t, cursor.Path, []byte(`{"mcpServers":{"My Server":{"command":"npx"}}}`))
+	if err := m.Act(getRow(t, m, cursor, "My Server"), "connection", Definition{Command: "bunx"}); err != nil {
+		t.Errorf("connection edit rejected an existing registration: %v", err)
+	}
+	if err := m.Act(getRow(t, m, cursor, "My Server"), "auth", Definition{Env: []string{"API_KEY"}}); err != nil {
+		t.Errorf("auth edit rejected an existing registration: %v", err)
+	}
+}
+func TestAddRejectsInvalidServerName(t *testing.T) {
+	m := fixture(t)
+	cursor := getTarget(t, m, "cursor", "User")
+	for _, name := range []string{"", "My Server", "-flag"} {
+		d := playwright()
+		d.Name = name
+		if _, err := m.Add([]Target{cursor}, d, nil); err == nil || !strings.Contains(err.Error(), "use a server name") {
+			t.Errorf("name %q: %v", name, err)
+		}
+	}
+	if rows, _ := m.List([]Target{cursor}); len(rows) != 0 {
+		t.Errorf("rejected names were saved: %v", rows)
+	}
+}

@@ -93,9 +93,6 @@ func requireURL(raw string, secret bool) error {
 	return nil
 }
 func (d Definition) validate() error {
-	if !serverName.MatchString(d.Name) {
-		return errors.New("use a server name starting with a letter, digit, or underscore")
-	}
 	switch d.Transport {
 	case "stdio":
 		if strings.TrimSpace(d.Command) == "" {
@@ -421,6 +418,10 @@ func existingDir(file string) (os.FileInfo, string) {
 func (m Manager) Add(list []Target, d Definition, approvals map[string]*ConfigError) ([]string, error) {
 	if len(list) == 0 {
 		return nil, errors.New("select at least one destination")
+	}
+	// Checked only here: clients allow other names, and their existing entries must stay editable.
+	if !serverName.MatchString(d.Name) {
+		return nil, errors.New("use a server name starting with a letter, digit, or underscore")
 	}
 	var backups []string
 	err := m.locked(func() error {
