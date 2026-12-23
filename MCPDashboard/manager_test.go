@@ -4,12 +4,15 @@ import (
 	"bytes"
 	"context"
 	"encoding/binary"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"reflect"
+	"strconv"
 	"strings"
 	"testing"
 	"unicode/utf16"
@@ -386,5 +389,92 @@ func TestGeminiTypedURLConnectionStaysInURLField(t *testing.T) {
 	}
 	if e := getRow(t, m, gemini, "remote").entry; len(e) != 2 || e["url"] != "https://example.com/v2" || e["type"] != "http" {
 		t.Fatalf("changed entry = %v, want only the new url and type http", e)
+	}
+}
+
+func TestAddAfterRemovingDisabledServerRegistersItEnabled(t *testing.T) {
+	m := fixture(t)
+	for _, target := range targets(m.Home, m.Project) {
+		t.Run(target.String(), func(t *testing.T) {
+			spec := playwright()
+			if _, err := m.Add([]Target{target}, spec, nil); err != nil {
+				t.Fatal(err)
+			}
+			for _, action := range []string{"disable", "remove"} {
+				if err := m.Act(getRow(t, m, target, spec.Name), action, Definition{}); err != nil {
+					t.Fatal(action, err)
+				}
+			}
+			if _, err := m.Add([]Target{target}, spec, nil); err != nil {
+				t.Fatal(err)
+			}
+			if state := getRow(t, m, target, spec.Name).State; state != "Registered" {
+				t.Fatalf("new registration inherited the removed one's state: %s", state)
+			}
+		})
+	}
+}
+
+func TestRemoveClaudeServerClearsOnlyItsOwnWorkspaceToggle(t *testing.T) {
+	m := fixture(t)
+	target := getTarget(t, m, "claude", "User")
+	shared := getTarget(t, m, "claude", "Workspace").Path
+	key := strconv.Quote(filepath.ToSlash(m.Project))
+	disabled := `{` + key + `:{"disabledMcpServers":["zeta","playwright","alpha"]}}`
+	cleared := `{` + key + `:{"disabledMcpServers":["zeta","alpha"]}}`
+	own := `{` + key + `:{"mcpServers":{"playwright":{"command":"own"}},"disabledMcpServers":["playwright"]}}`
+	for _, test := range []struct{ name, workspace, shared, before, after string }{
+		{"keeps other names in order", m.Project, "", disabled, cleared},
+		{"keeps the toggle of the project's own server", m.Project, "", own, own},
+		{"no workspace selected", "", "", disabled, disabled},
+		{"no entry for the workspace", m.Project, "", `{}`, `{}`},
+		{"no projects section", m.Project, "", "", ""},
+		{"malformed projects section", m.Project, "", `5`, `5`},
+		{"shared file defines another server", m.Project, `{"mcpServers":{"other":{"command":"npx"}}}`, disabled, cleared},
+		{"shared file defines the same server", m.Project, `{"mcpServers":{"playwright":{"command":"own"}}}`, disabled, disabled},
+		{"shared file is malformed", m.Project, `{"mcpServers":`, disabled, disabled},
+		{"shared file has malformed servers", m.Project, `{"mcpServers":5}`, disabled, disabled},
+		{"shared file is unreadable", m.Project, "directory", disabled, disabled},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			m.Project = test.workspace
+			if err := os.RemoveAll(shared); err != nil {
+				t.Fatal(err)
+			}
+			if test.shared == "directory" {
+				if err := os.Mkdir(shared, 0700); err != nil {
+					t.Fatal(err)
+				}
+			} else if test.shared != "" {
+				writeFixture(t, shared, []byte(test.shared))
+			}
+			document := func(servers, projects string) string {
+				if projects != "" {
+					projects = `,"projects":` + projects
+				}
+				return `{"mcpServers":` + servers + projects + `}`
+			}
+			writeFixture(t, target.Path, []byte(document(`{"playwright":{"command":"npx"}}`, test.before)))
+			if err := m.Act(getRow(t, m, target, "playwright"), "remove", Definition{}); err != nil {
+				t.Fatal(err)
+			}
+			var got, want any
+			if err := json.Unmarshal(readFixture(t, target.Path), &got); err != nil {
+				t.Fatal(err)
+			}
+			if err := json.Unmarshal([]byte(document(`{}`, test.after)), &want); err != nil {
+				t.Fatal(err)
+			}
+			if !reflect.DeepEqual(got, want) {
+				t.Fatalf("configuration after removal = %v, want %v", got, want)
+			}
+			if test.shared == "" {
+				if _, err := os.Stat(shared); !os.IsNotExist(err) {
+					t.Fatal("removal created the shared workspace file", err)
+				}
+			} else if test.shared != "directory" && string(readFixture(t, shared)) != test.shared {
+				t.Fatal("removal changed the shared workspace file")
+			}
+		})
 	}
 }

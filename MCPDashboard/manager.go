@@ -297,6 +297,28 @@ func claudeProject(c *config, project string, create bool) (object, error) {
 	}
 	return child(projects, key, create)
 }
+
+// Claude Code toggles go by name, so an unreadable definition counts as present to avoid enabling it.
+func (m Manager) workspaceMayDefine(project object, name string) bool {
+	own, err := child(project, "mcpServers", false)
+	if _, exists := own[name]; exists || err != nil {
+		return true
+	}
+	for _, t := range targets(m.Home, m.Project) {
+		if t.ID != "claude" || t.Scope != "Workspace" {
+			continue
+		}
+		c, err := targetConfig(t, nil)
+		if err != nil {
+			return true
+		}
+		servers, _ := child(c.values, t.Key, false)
+		if _, exists := servers[name]; exists {
+			return true
+		}
+	}
+	return false
+}
 func includes(values []string, value string) bool {
 	for _, v := range values {
 		if v == value {
@@ -533,6 +555,15 @@ func (m Manager) Act(row Registration, action string, d Definition) error {
 		case "remove":
 			delete(servers, row.Name)
 			delete(p.values, row.Name)
+			if t.Toggle == "claude" {
+				// Removal must work without a workspace or a readable projects section.
+				if project, err := claudeProject(c, m.Project, false); err == nil {
+					current := stringsValue(project["disabledMcpServers"])
+					if includes(current, row.Name) && !m.workspaceMayDefine(project, row.Name) {
+						project["disabledMcpServers"] = slices.DeleteFunc(current, func(n string) bool { return n == row.Name })
+					}
+				}
+			}
 		case "connection":
 			if err := changeConnection(t, row.Name, e, d); err != nil {
 				return err

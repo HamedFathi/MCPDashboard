@@ -277,7 +277,7 @@
   - RED: 8130e92fc35794b77af14faab6f9088722a04df4, `cd MCPDashboard && go test -tags ci -count=1 -run '^TestCodexConnectionChangeClearsOAuthScopes$' -v .`, exit codes 1 and 1, both runs: `connection change kept the previous server's OAuth settings: map[scopes:[files.read] url:https://other.example/mcp]`
   - Severity suggestion: Low - stale scope names, not credentials, reach the new server; login may fail or request the wrong access
 
-- [ ] BH-bh1223-H06-01
+- [x] BH-bh1223-H06-01
   - Description: Removing a Claude Code user server that is paused in a workspace leaves its name in that project's disabledMcpServers. Adding a server with the same name later, for example after correcting its settings, saves it already disabled in that workspace.
   - Location: MCPDashboard/manager.go:504 Manager.Act, "remove" case (state is written by the "disable" case at :537-556)
   - Contract: README "Manage registrations": Remove removes the registration from the selected target. Sibling behaviour: every other client and scope, including Codex's native flag, returns a removed and re-added server as Registered. No explicit text covers the leftover toggle.
