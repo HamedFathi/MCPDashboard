@@ -46,7 +46,7 @@
   - RED: 8130e92fc35794b77af14faab6f9088722a04df4, command above, exit codes 1 and 1, both "imported server lost its input definition: 0 inputs, 0 option groups restored" (BH-bh1223-H13-01.red.txt)
   - Severity suggestion: Low - silent loss of imported definitions, but needs a hand-written null "inputs" in the destination
 
-- [ ] BH-bh1223-H10-01
+- [x] BH-bh1223-H10-01
   - Description: Test HTTP sends a literal ${VAR} from the configured URL to the endpoint. A valid registration with a variable in its URL path or query is reported as failing.
   - Location: MCPDashboard/network.go:165-173 probe
   - Contract: README "Test HTTP" says the request uses configured headers and environment values available to MCPDashboard. Claude Code expands ${VAR} in url. Sibling probeHeaders expands references or declines with "test in the client", never sending an unresolved ${ to the server.

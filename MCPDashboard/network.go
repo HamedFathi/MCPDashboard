@@ -182,6 +182,10 @@ func probe(ctx context.Context, r Registration) (string, error) {
 	if raw == "" {
 		raw = stringValue(r.entry, "url")
 	}
+	// Not expanded: a repository's config could name both the server and the secret to send it.
+	if strings.Contains(raw, "${") {
+		return "", errors.New("this URL uses a client-specific variable; test in the client")
+	}
 	headers, err := probeHeaders(r)
 	if err != nil {
 		return "", err
