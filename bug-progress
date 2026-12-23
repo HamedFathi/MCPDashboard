@@ -68,7 +68,7 @@
   - RED: 8130e92fc35794b77af14faab6f9088722a04df4, go test -tags ci -count=1 -run '^TestProbeDoesNotSendUnexpandedGeminiVariable$' -v . , exit codes 1 and 1, both runs: probe_gemini_variable_test.go:23: probe sent the variable reference instead of its value: HTTP 401: authenticate or check permissions in the target client
   - Severity suggestion: Medium - a working Gemini registration is reported as an authentication failure
 
-- [x] BH-bh1223-H12-01
+- [ ] BH-bh1223-H12-01
   - Description: When the selected workspace is the user's home folder (or two client files are symlinked together), exportProfile emits the same physical file as two destinations. Importing that profile back into the same setup always fails, so a backup made there cannot be restored there, in the UI or CLI.
   - Location: MCPDashboard/profile.go:111-172 exportProfile (no resolved-file deduplication; prepareProfileImport at :300 rejects the result)
   - Contract: README "Export and import profiles" ("Keep the generated file for reuse"; "An existing registration with the same name at the same destination is kept. Repeated imports do not create duplicates"); profile_ui.go intro "Back up your setup and reuse it"; UI text "You can import the same file again".
@@ -101,7 +101,7 @@
   - RED: 8130e92fc35794b77af14faab6f9088722a04df4, command above, exit 1 and 1, both "client stdin, stdout, stderr = detached detached detached, want console console console". Control: reopening CONIN$/CONOUT$ before runOAuthHelper, in test code only, makes the same test pass.
   - Severity suggestion: High - the terminal OAuth handoff is unusable for interaction and hides failures for every Windows user with codex.exe or claude.exe
 
-- [ ] BH-bh1223-H01-01
+- [x] BH-bh1223-H01-01
   - Description: When a JSON settings file repeats an object member (for example a second pasted "mcpServers" block), the app reads the last member but writes edits to the first. Add reports success while the new server is invisible to the dashboard and to clients that use the last member. With a repeated server name, Remove and Disable also return success while the server stays active.
   - Location: MCPDashboard/config.go:145 parseConfig (accepts repeated members, last wins) versus config.go:266 (*config).encode (hujson Value.Patch resolves the first match)
   - Contract: README "Add your first server" (saving registers the server at the destination) and "Remove removes the registration from the selected target"; the app's own List reads the last repeated member, so a successful save must be visible there. Failing without changing the file is also accepted by the test.

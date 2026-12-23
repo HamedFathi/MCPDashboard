@@ -650,3 +650,60 @@ func TestRemoveMemberKeepsCommentsOutsideItsLine(t *testing.T) {
 		})
 	}
 }
+
+func TestAddToRepeatedServerCollectionIsNeverSilentlyShadowed(t *testing.T) {
+	m := fixture(t)
+	cursor := getTarget(t, m, "cursor", "User")
+	raw := []byte(`{"mcpServers":{"first":{"command":"one"}},"mcpServers":{"second":{"command":"two"}}}`)
+	writeFixture(t, cursor.Path, raw)
+	if _, err := m.Add([]Target{cursor}, playwright(), nil); err != nil {
+		if !bytes.Equal(readFixture(t, cursor.Path), raw) {
+			t.Fatal("rejected the file but modified it")
+		}
+		return
+	}
+	// JSON readers use the last repeated member, so a successful save must be visible there.
+	getRow(t, m, cursor, "playwright")
+	getRow(t, m, cursor, "second")
+}
+
+func TestEditsToRepeatedNamesAreRefusedWithoutWriting(t *testing.T) {
+	for _, tc := range []struct{ name, input string }{
+		{"collection", `{"mcpServers":{"local":{"command":"one"}},"mcpServers":{"local":{"command":"two"}}}`},
+		{"collection without the server first", `{"mcpServers":{},"mcpServers":{"local":{"command":"two"}}}`},
+		{"server", `{"mcpServers":{"local":{"command":"one"},"local":{"command":"two"}}}`},
+	} {
+		for _, action := range []string{"remove", "disable", "connection"} {
+			t.Run(tc.name+" "+action, func(t *testing.T) {
+				m := fixture(t)
+				cursor := getTarget(t, m, "cursor", "User")
+				writeFixture(t, cursor.Path, []byte(tc.input))
+				err := m.Act(getRow(t, m, cursor, "local"), action, Definition{Command: "bunx"})
+				if err == nil || !strings.Contains(err.Error(), cursor.Path+": configuration repeats a setting name; remove the duplicate and retry") {
+					t.Fatalf("repeated name was not reported: %v", err)
+				}
+				if raw := readFixture(t, cursor.Path); string(raw) != tc.input {
+					t.Fatalf("refused edit changed the file:\n%s", raw)
+				}
+				if _, err := os.Stat(m.parkedFile(cursor)); !errors.Is(err, os.ErrNotExist) {
+					t.Fatalf("refused edit left a paused copy: %v", err)
+				}
+			})
+		}
+	}
+}
+
+func TestRepeatedNamesOutsideTheEditDoNotBlockSaving(t *testing.T) {
+	m := fixture(t)
+	cursor := getTarget(t, m, "cursor", "User")
+	writeFixture(t, cursor.Path, []byte(`{"big":12345678901234567890,"n":1.50,"theme":"a","theme":"b","mcpServers":{"local":{"command":"npx"},"other":{"env":{"A":"1","A":"2"}}}}`))
+	if _, err := m.Add([]Target{cursor}, playwright(), nil); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.Act(getRow(t, m, cursor, "local"), "disable", Definition{}); err != nil {
+		t.Fatal(err)
+	}
+	if raw := readFixture(t, cursor.Path); !bytes.Contains(raw, []byte(`"big":12345678901234567890,"n":1.50,"theme":"a","theme":"b"`)) || !bytes.Contains(raw, []byte(`{"A":"1","A":"2"}`)) {
+		t.Fatalf("unrelated settings changed:\n%s", raw)
+	}
+}

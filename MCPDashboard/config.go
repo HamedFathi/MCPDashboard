@@ -461,10 +461,24 @@ func (c *config) encode() ([]byte, error) {
 		jsonDiff("", c.original, c.values, &ops)
 		for _, op := range ops {
 			if err = applyOp(&v, op); err != nil {
-				return nil, err
+				return nil, fmt.Errorf("%s: %w", c.file, err)
 			}
 		}
 		data = v.Pack()
+		// Clients read the last of several equal names, so an edit to an earlier one must not count as saved.
+		want, err := json.Marshal(c.values)
+		if err != nil {
+			return nil, err
+		}
+		wanted, err := parseConfig(want, false)
+		if err != nil {
+			return nil, err
+		}
+		if saved, err := parseConfig(data, false); err != nil {
+			return nil, err
+		} else if !reflect.DeepEqual(saved, wanted) {
+			return nil, fmt.Errorf("%s: %w", c.file, errRepeatedName)
+		}
 		if crlf {
 			data = bytes.ReplaceAll(data, []byte("\n"), []byte("\r\n"))
 		}
