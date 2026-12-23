@@ -258,3 +258,15 @@ func TestUnchangedConnectionWithEmptyArgumentsKeepsAuth(t *testing.T) {
 		t.Fatalf("saving an unchanged connection cleared its environment: %v", env)
 	}
 }
+
+func TestCommandChangeKeepsCommentsInUnchangedArguments(t *testing.T) {
+	m := fixture(t)
+	cursor := getTarget(t, m, "cursor", "User")
+	writeFixture(t, cursor.Path, []byte("{\"mcpServers\":{\"local\":{\"command\":\"npx\",\"args\":[\n// keep argument comment\n\"--headless\"\n]}}}"))
+	if err := m.Act(getRow(t, m, cursor, "local"), "connection", Definition{Command: "bunx", Args: []string{"--headless"}}); err != nil {
+		t.Fatal(err)
+	}
+	if raw := string(readFixture(t, cursor.Path)); !strings.Contains(raw, "bunx") || !strings.Contains(raw, "keep argument comment") {
+		t.Fatalf("changing the command lost the comment in unchanged arguments:\n%s", raw)
+	}
+}

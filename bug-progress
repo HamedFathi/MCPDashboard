@@ -244,7 +244,7 @@
   - RED: 8130e92fc35794b77af14faab6f9088722a04df4, `cd MCPDashboard && go test -tags ci -count=1 -run '^TestUnchangedConnectionWithEmptyArgumentsKeepsAuth$' -v .`, exit codes 1 and 1, both runs: `saving an unchanged connection cleared its environment: map[]`
   - Severity suggestion: Medium - deletes env/auth settings on a no-op save, but only after the box is ticked, and a backup is kept
 
-- [ ] BH-bh1223-H07-02
+- [x] BH-bh1223-H07-02
   - Description: Changing only the executable rewrites the whole args array even though its values are identical, deleting JSONC comments inside it.
   - Location: MCPDashboard/manager.go:470-474 changeConnection (stores args as []string over the parsed []any); jsonDiff in config.go then sees different types and emits a replace
   - Contract: README "Settings files": "JSONC comments outside changed values are retained"

@@ -471,17 +471,17 @@ func changeConnection(t Target, name string, e object, d Definition) error {
 	if err != nil {
 		return err
 	}
-	changed := false
+	var changed []string
 	for _, field := range connectionFields {
 		same := reflect.DeepEqual(e[field], replacement[field])
 		if field == "args" {
 			same = slices.Equal(stringsValue(e[field]), stringsValue(replacement[field]))
 		}
 		if !same {
-			changed = true
+			changed = append(changed, field)
 		}
 	}
-	if !changed {
+	if len(changed) == 0 {
 		return nil
 	}
 	for _, field := range authFields {
@@ -490,7 +490,7 @@ func changeConnection(t Target, name string, e object, d Definition) error {
 		}
 		delete(e, field)
 	}
-	for _, field := range connectionFields {
+	for _, field := range changed {
 		delete(e, field)
 		if value, exists := replacement[field]; exists {
 			e[field] = value
