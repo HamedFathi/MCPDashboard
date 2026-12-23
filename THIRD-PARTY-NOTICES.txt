@@ -2,7 +2,7 @@ MCPDashboard third-party notices
 
 Notices accompanying the redistributed Go runtime and modules.
 
-fyne.io/fyne/v2 v2.8.2 / LICENSE
+fyne.io/fyne/v2 v2.8.5 / LICENSE
 
 BSD 3-Clause License
 
@@ -265,7 +265,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-github.com/FyshOS/fancyfs v0.0.1 / LICENSE
+github.com/FyshOS/fancyfs v0.0.2 / LICENSE
 
 Copyright (C) 2025 FyshOS developers (see AUTHORS)
 All rights reserved.
@@ -295,11 +295,11 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
 
-github.com/anthonynsimon/bild v0.14.0 / LICENSE
+github.com/anthonynsimon/bild v0.17.1 / LICENSE
 
 MIT License
 
-Copyright (c) 2021 Anthony Najjar Simon
+Copyright (c) 2016-2024 Anthony Simon
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -320,7 +320,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-github.com/clipperhouse/uax29/v2 v2.2.0 / LICENSE
+github.com/clipperhouse/uax29/v2 v2.7.0 / LICENSE
 
 MIT License
 
@@ -345,7 +345,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-github.com/fsnotify/fsnotify v1.9.0 / LICENSE
+github.com/fsnotify/fsnotify v1.10.1 / LICENSE
 
 Copyright © 2012 The Go Authors. All rights reserved.
 Copyright © fsnotify Authors. All rights reserved.
@@ -374,7 +374,7 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
-github.com/fyne-io/gl-js v0.2.1-0.20260315212741-029c47fd27e8 / LICENSE
+github.com/fyne-io/gl-js v0.2.1-0.20261121122654-840fe93a293a / LICENSE
 
 Copyright (c) 2009 The Go Authors. All rights reserved.
 
@@ -754,7 +754,7 @@ OTHER DEALINGS IN THE SOFTWARE.
 For more information, please refer to <https://unlicense.org/>
 ---
 
-github.com/godbus/dbus/v5 v5.2.2 / LICENSE
+github.com/godbus/dbus/v5 v5.2.4 / LICENSE
 
 Copyright (c) 2013, Georg Reinke (<guelfey at gmail dot com>), Google
 All rights reserved.
@@ -1051,7 +1051,7 @@ github.com/hack-pad/go-indexeddb v0.3.2 / LICENSE
    limitations under the License.
 
 
-github.com/hack-pad/safejs v0.1.0 / LICENSE
+github.com/hack-pad/safejs v0.1.1 / LICENSE
 
                                  Apache License
                            Version 2.0, January 2004
@@ -1304,7 +1304,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 
-github.com/mattn/go-runewidth v0.0.24 / LICENSE
+github.com/mattn/go-runewidth v0.0.34 / LICENSE
 
 The MIT License (MIT)
 
@@ -1346,7 +1346,7 @@ TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
 THIS SOFTWARE.
 
 
-github.com/nicksnyder/go-i18n/v2 v2.5.1 / LICENSE
+github.com/nicksnyder/go-i18n/v2 v2.7.0 / LICENSE
 
 Copyright (c) 2014 Nick Snyder https://github.com/nicksnyder
 
@@ -1600,7 +1600,7 @@ github.com/rymdport/portal v0.4.2 / LICENSE
    limitations under the License.
 
 
-github.com/srwiley/oksvg v0.0.0-20221011165216-be6e8873101c / LICENSE
+github.com/srwiley/oksvg v0.1.0 / LICENSE
 
 BSD 3-Clause License
 
@@ -1633,7 +1633,7 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
-github.com/srwiley/rasterx v0.0.0-20220730225603-2ab79fcdd4ef / LICENSE
+github.com/srwiley/rasterx v0.0.0-20261128054241-78f2104be592 / LICENSE
 
 BSD 3-Clause License
 
@@ -1691,7 +1691,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-github.com/tailscale/hujson v0.0.0-20260727124030-b80ff77dac4f / LICENSE
+github.com/tailscale/hujson v0.0.0-20261214173757-8cf2fc3ee7af / LICENSE
 
 Copyright (c) 2019 Tailscale Inc. All rights reserved.
 
@@ -1722,7 +1722,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
-github.com/yuin/goldmark v1.8.2 / LICENSE
+github.com/yuin/goldmark v1.8.8 / LICENSE
 
 MIT License
 
@@ -1747,7 +1747,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-go.yaml.in/yaml/v3 v3.0.5 / LICENSE
+go.yaml.in/yaml/v3 v3.0.6 / LICENSE
 
 
 This project is covered by two different licenses: MIT and Apache.
@@ -1801,7 +1801,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 
 
-go.yaml.in/yaml/v3 v3.0.5 / NOTICE
+go.yaml.in/yaml/v3 v3.0.6 / NOTICE
 
 Copyright 2011-2016 Canonical Ltd.
 
@@ -1818,7 +1818,7 @@ See the License for the specific language governing permissions and
 limitations under the License.
 
 
-golang.org/x/image v0.24.0 / LICENSE
+golang.org/x/image v0.49.0 / LICENSE
 
 Copyright 2009 The Go Authors.
 
@@ -1849,7 +1849,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
-golang.org/x/image v0.24.0 / PATENTS
+golang.org/x/image v0.49.0 / PATENTS
 
 Additional IP Rights Grant (Patents)
 
@@ -1875,7 +1875,7 @@ rights granted to you under this License for this implementation of Go
 shall terminate as of the date such litigation is filed.
 
 
-golang.org/x/net v0.35.0 / LICENSE
+golang.org/x/net v0.65.0 / LICENSE
 
 Copyright 2009 The Go Authors.
 
@@ -1906,7 +1906,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
-golang.org/x/net v0.35.0 / PATENTS
+golang.org/x/net v0.65.0 / PATENTS
 
 Additional IP Rights Grant (Patents)
 
@@ -1932,7 +1932,7 @@ rights granted to you under this License for this implementation of Go
 shall terminate as of the date such litigation is filed.
 
 
-golang.org/x/sys v0.49.0 / LICENSE
+golang.org/x/sys v0.51.0 / LICENSE
 
 Copyright 2009 The Go Authors.
 
@@ -1963,7 +1963,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
-golang.org/x/sys v0.49.0 / PATENTS
+golang.org/x/sys v0.51.0 / PATENTS
 
 Additional IP Rights Grant (Patents)
 
@@ -1989,7 +1989,7 @@ rights granted to you under this License for this implementation of Go
 shall terminate as of the date such litigation is filed.
 
 
-golang.org/x/text v0.22.0 / LICENSE
+golang.org/x/text v0.45.0 / LICENSE
 
 Copyright 2009 The Go Authors.
 
@@ -2020,7 +2020,7 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 
-golang.org/x/text v0.22.0 / PATENTS
+golang.org/x/text v0.45.0 / PATENTS
 
 Additional IP Rights Grant (Patents)
 

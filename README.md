@@ -190,7 +190,7 @@ When reporting an issue, include the operating system, app version, affected cli
 
 ## Build, test, and contribute
 
-Install Go 1.27.3 or newer and the desktop build dependencies for your OS. The Go module lives in the `MCPDashboard` folder, so run the commands there. Fyne needs CGO and a C compiler on every platform.
+Install Go 1.27.5 or newer and the desktop build dependencies for your OS. The Go module lives in the `MCPDashboard` folder, so run the commands there. Fyne needs CGO and a C compiler on every platform.
 
 ### Linux
 
