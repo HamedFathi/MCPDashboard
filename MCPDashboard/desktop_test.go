@@ -4,6 +4,9 @@ import (
 	"image/png"
 	"os"
 	"path/filepath"
+	"regexp"
+	"runtime"
+	"strings"
 	"testing"
 
 	"fyne.io/fyne/v2"
@@ -163,5 +166,72 @@ func TestImportedPausedClaudeUserCanResumeWithoutWorkspace(t *testing.T) {
 	test.Tap(d.enable)
 	if row := getRow(t, m, claude, "playwright"); row.State != "Registered" {
 		t.Fatalf("resume left the registration %q", row.State)
+	}
+}
+
+func TestOAuthCommandDoesNotExposeShellSyntaxFromServerName(t *testing.T) {
+	m := fixture(t)
+	t.Setenv("PATH", t.TempDir())
+	claude := getTarget(t, m, "claude", "Workspace")
+	writeFixture(t, claude.Path, []byte(`{"mcpServers":{"docs; echo unexpected":{"type":"http","url":"https://example.com/mcp"}}}`))
+
+	app := test.NewApp()
+	defer app.Quit()
+	d := buildDesktop(app, m)
+	d.window.Show()
+	defer d.window.Close()
+	d.table.Select(widget.TableCellID{Row: 0, Col: 0})
+	if row, ok := d.row(); !ok || row.Name != "docs; echo unexpected" || d.login.Disabled() {
+		t.Fatal("the remote registration does not offer OAuth setup")
+	}
+	test.Tap(d.login)
+	overlay := d.window.Canvas().Overlays().Top()
+	if overlay == nil {
+		t.Fatal("OAuth setup did not open a dialog")
+	}
+	quoted := regexp.MustCompile(`'[^']*'|"[^"]*"`)
+	for _, object := range test.LaidOutObjects(overlay) {
+		entry, ok := object.(*widget.Entry)
+		if ok && strings.Contains(quoted.ReplaceAllString(entry.Text, ""), ";") {
+			t.Fatalf("copyable command contains unquoted shell syntax from the server name: %s", entry.Text)
+		}
+	}
+}
+
+func TestOAuthOffersCopyableCommandOnlyForSafeServerNames(t *testing.T) {
+	for name, want := range map[string]string{"docs": "claude mcp login docs", "docs & echo unexpected": "", "my docs": ""} {
+		t.Run(name, func(t *testing.T) {
+			if want != "" && runtime.GOOS == "darwin" {
+				t.Skip("an installed client outside PATH would open a terminal")
+			}
+			m := fixture(t)
+			t.Setenv("PATH", t.TempDir())
+			claude := getTarget(t, m, "claude", "Workspace")
+			writeFixture(t, claude.Path, []byte(`{"mcpServers":{"`+name+`":{"type":"http","url":"https://example.com/mcp"}}}`))
+
+			app := test.NewApp()
+			defer app.Quit()
+			d := buildDesktop(app, m)
+			d.window.Show()
+			defer d.window.Close()
+			d.table.Select(widget.TableCellID{Row: 0, Col: 0})
+			test.Tap(d.login)
+			overlay := d.window.Canvas().Overlays().Top()
+			if overlay == nil {
+				t.Fatal("OAuth setup did not open a dialog")
+			}
+			command, guidance := "", false
+			for _, object := range test.LaidOutObjects(overlay) {
+				switch o := object.(type) {
+				case *widget.Entry:
+					command = o.Text
+				case *widget.Label:
+					guidance = guidance || strings.Contains(o.Text, "MCP panel")
+				}
+			}
+			if command != want || guidance != (want == "") {
+				t.Fatalf("command = %q, MCP panel guidance = %v; want command %q", command, guidance, want)
+			}
+		})
 	}
 }

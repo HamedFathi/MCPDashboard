@@ -79,7 +79,7 @@
   - RED: 8130e92fc35794b77af14faab6f9088722a04df4, go test -tags ci -count=1 -run '^TestExportedProfileImportsWhenWorkspaceIsHomeFolder$' -v . , exit 1 and 1, both profile_test.go:137 "could not import a profile into the setup that exported it: two profile destinations resolve to the same file"
   - Severity suggestion: Low - needs home as workspace (or shared symlinked configs); fails cleanly with no data written. The import guard is deliberate, so the reviewer should confirm that export output is expected to satisfy it.
 
-- [ ] BH-bh1223-H11-01
+- [x] BH-bh1223-H11-01
   - Description: OAuth setup/logout offers a copyable terminal command built from the raw server name. A name read from a workspace configuration (for example a cloned repository's .mcp.json) such as `docs; echo unexpected` produces `claude mcp login docs; echo unexpected`; pasting it as instructed runs the extra command. A harmless name with a space yields a command that targets the wrong server.
   - Location: MCPDashboard/main.go:331 (desktop.oauth, claude/codex fallback)
   - Contract: README "OAuth setup delegates to the target client or provides its setup command". oauthTerminal (oauth.go:35) rejects names failing serverName as unsafe and says to use the client's MCP panel, yet the caller puts that rejected name unquoted into a "Run this command" dialog.

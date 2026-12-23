@@ -327,6 +327,9 @@ func (d *desktop) oauth(action string) {
 		case "claude", "codex":
 			if err := oauthTerminal(r.Target, action, r.Name, d.manager.Project); err == nil {
 				d.status.SetText("Continue in the client's terminal.")
+			} else if !serverName.MatchString(r.Name) {
+				// No quoting is safe in every shell, so an unsafe name never becomes a command.
+				dialog.ShowInformation("OAuth "+action, "This server name is not safe in a terminal command.\nUse the client's MCP panel for this connection.", d.window)
 			} else {
 				d.copyDialog("OAuth command", err.Error()+"\nRun this command in the client workspace.", r.Target.ID+" mcp "+action+" "+r.Name)
 			}
