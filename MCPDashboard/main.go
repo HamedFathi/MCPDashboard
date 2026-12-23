@@ -370,18 +370,20 @@ func (d *desktop) testHTTP() {
 		if !yes {
 			return
 		}
-		d.status.SetText("Testing " + r.Name + "…")
+		label := r.Name + " in " + r.Target.String()
+		d.status.SetText("Testing " + label + "…")
 		go func() {
 			ctx, cancel := context.WithTimeout(context.Background(), 13*time.Second)
 			defer cancel()
 			message, err := probe(ctx, r)
 			fyne.Do(func() {
 				if err != nil {
-					d.status.SetText("Test failed: " + err.Error())
+					err = fmt.Errorf("Test failed for %s: %w", label, err)
+					d.status.SetText(err.Error())
 					dialog.ShowError(err, d.window)
 					return
 				}
-				d.status.SetText(message)
+				d.status.SetText("Tested " + label + ". " + message)
 			})
 		}()
 	}, d.window)

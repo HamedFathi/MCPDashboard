@@ -200,7 +200,7 @@
   - RED: 8130e92fc35794b77af14faab6f9088722a04df4, go test -tags ci -count=1 -run '^TestImportedPausedClaudeUserCanResumeWithoutWorkspace$' -v . , exit 1 and 1, resume left the registration "Paused"
   - Severity suggestion: Low - needs an imported or legacy parked entry (current UI and own exports do not park active Claude Code user entries) and has a workaround
 
-- [ ] BH-bh1223-H18-03
+- [x] BH-bh1223-H18-03
   - Description: Overlapping Test HTTP runs are not sequenced. A slow earlier probe overwrites the status of a newer one with an unattributed success line, so a failing server that was tested last ends up shown as "MCP initialize succeeded".
   - Location: MCPDashboard/main.go:374 desktop.testHTTP (fyne.Do completion callback)
   - Contract: README "Test HTTP performs one MCP initialization request" for the selected registration, so the status must describe that test. Sibling async flow catalogContent.load in panels.go discards stale completions via a request counter.

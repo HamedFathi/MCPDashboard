@@ -2,11 +2,14 @@ package main
 
 import (
 	"image/png"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"regexp"
 	"runtime"
 	"strings"
+	"sync"
 	"testing"
 
 	"fyne.io/fyne/v2"
@@ -233,5 +236,75 @@ func TestOAuthOffersCopyableCommandOnlyForSafeServerNames(t *testing.T) {
 				t.Fatalf("command = %q, MCP panel guidance = %v; want command %q", command, guidance, want)
 			}
 		})
+	}
+}
+
+type queuedDriver struct {
+	fyne.Driver
+	calls chan func()
+}
+
+func (d queuedDriver) DoFromGoroutine(f func(), _ bool) { d.calls <- f }
+
+type queuedApp struct {
+	fyne.App
+	driver queuedDriver
+}
+
+func (a queuedApp) Driver() fyne.Driver { return a.driver }
+
+func TestHTTPTestKeepsNewestResultWhenEarlierProbeFinishesLast(t *testing.T) {
+	m := fixture(t)
+	release := make(chan struct{})
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/beta" {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+		<-release
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-11-25"}}`))
+	}))
+	defer server.Close()
+	unblock := sync.OnceFunc(func() { close(release) })
+	defer unblock()
+	for _, name := range []string{"alpha", "beta"} {
+		spec := Definition{Name: name, Transport: "http", URL: server.URL + "/" + name}
+		if _, err := m.Add([]Target{getTarget(t, m, "cursor", "User")}, spec, nil); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	base := test.NewApp()
+	defer base.Quit()
+	driver := queuedDriver{base.Driver(), make(chan func(), 2)}
+	app := queuedApp{base, driver}
+	fyne.SetCurrentApp(app)
+	d := buildDesktop(app, m)
+	d.window.Show()
+	defer d.window.Close()
+	for row := range d.filtered {
+		d.table.Select(widget.TableCellID{Row: row, Col: 0})
+		test.Tap(d.probeButton)
+		confirmed := false
+		for _, object := range test.LaidOutObjects(d.window.Canvas().Overlays().Top()) {
+			if button, ok := object.(*widget.Button); ok && button.Importance == widget.HighImportance {
+				test.Tap(button)
+				confirmed = true
+				break
+			}
+		}
+		if !confirmed {
+			t.Fatal("test confirmation is unavailable")
+		}
+	}
+	(<-driver.calls)()
+	if !strings.Contains(d.status.Text, "HTTP 500") {
+		t.Fatalf("newest test did not report its failure: %q", d.status.Text)
+	}
+	unblock()
+	(<-driver.calls)()
+	if strings.Contains(d.status.Text, "succeeded") && !strings.Contains(d.status.Text, "alpha") {
+		t.Fatalf("earlier test replaced the newest result: %q", d.status.Text)
 	}
 }
