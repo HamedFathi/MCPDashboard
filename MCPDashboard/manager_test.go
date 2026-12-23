@@ -565,3 +565,16 @@ func TestConnectionChangeWithEnvironmentRequiresAuthConfirmation(t *testing.T) {
 		t.Fatalf("changed entry = %v, want every auth field cleared", e)
 	}
 }
+
+func TestAddPreservesUnpairedSurrogateEscapeInUnrelatedSetting(t *testing.T) {
+	m := fixture(t)
+	claude := getTarget(t, m, "claude", "User")
+	// JavaScript clients write text truncated inside an emoji as a lone surrogate escape.
+	writeFixture(t, claude.Path, []byte(`{"history":[{"display":"cut \ud83d"}],"mcpServers":{}}`))
+	if _, err := m.Add([]Target{claude}, playwright(), nil); err != nil {
+		t.Fatal(err)
+	}
+	if raw := readFixture(t, claude.Path); !bytes.Contains(bytes.ToLower(raw), []byte(`cut \ud83d`)) {
+		t.Fatalf("unrelated setting was rewritten:\n%s", raw)
+	}
+}

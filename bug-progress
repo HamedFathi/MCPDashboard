@@ -222,7 +222,7 @@
   - RED: 8130e92fc35794b77af14faab6f9088722a04df4, go test -tags ci -count=1 -run '^TestRemoveRegistrationPreservesCommentedServerBelowIt$' -v . , exit codes 1 and 1, same assertion both runs (BH-bh1223-H02-03.red.txt)
   - Severity suggestion: Low - loss of a user comment, a backup exists. Note: without the blank line the comment is kept; hujson documents this attachment as a heuristic, the README promise is unconditional
 
-- [ ] BH-bh1223-H02-04
+- [x] BH-bh1223-H02-04
   - Description: Saving rewrites unpaired surrogate escapes in unrelated strings as U+FFFD, permanently changing data the user did not touch.
   - Location: MCPDashboard/config.go:290 config.encode (hujson Value.Format normalizes every string that contains an escape)
   - Contract: README, Settings files: "Unrelated settings are preserved."
