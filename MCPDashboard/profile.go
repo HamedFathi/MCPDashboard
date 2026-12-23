@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"path/filepath"
 	"reflect"
 	"sort"
@@ -336,17 +337,33 @@ func (m Manager) prepareProfileImport(plan []plannedDestination) (ProfileReport,
 		if err != nil {
 			return ProfileReport{}, nil, fmt.Errorf("import paused %s: %w", t.String(), err)
 		}
+		pausedNames := maps.Clone(p.values)
+		for _, other := range targets(m.Home, m.Project) {
+			if other.ID != t.ID || other.Scope == t.Scope {
+				continue
+			}
+			same, err := targetConfig(other, nil)
+			if err != nil || !includesFile([]string{c.file}, same.file) {
+				// The shared file already loaded above, so an unreadable one is a separate file.
+				continue
+			}
+			linked, err := loadConfig(m.parkedFile(other), other.ID == "codex", nil)
+			if err != nil {
+				return ProfileReport{}, nil, fmt.Errorf("import paused %s: %w", other.String(), err)
+			}
+			maps.Copy(pausedNames, linked.values)
+		}
 		active, _ := child(item.active, t.Key, false)
 		parked, _ := child(item.paused, t.Key, false)
 		servers, err := child(c.values, t.Key, len(active) > 0)
 		if err != nil {
 			return ProfileReport{}, nil, err
 		}
-		hadEntries := len(servers)+len(p.values) > 0
+		hadEntries := len(servers)+len(pausedNames) > 0
 		var addedDisabled []string
 		for name, e := range active {
 			_, exists := servers[name]
-			_, isPaused := p.values[name]
+			_, isPaused := pausedNames[name]
 			if exists || isPaused {
 				report.Kept++
 				continue
@@ -359,7 +376,7 @@ func (m Manager) prepareProfileImport(plan []plannedDestination) (ProfileReport,
 		}
 		for name, e := range parked {
 			_, exists := servers[name]
-			_, isPaused := p.values[name]
+			_, isPaused := pausedNames[name]
 			if exists || isPaused {
 				report.Kept++
 				continue

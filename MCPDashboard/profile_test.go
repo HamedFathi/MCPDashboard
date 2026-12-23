@@ -384,3 +384,56 @@ func TestExportReportsConflictingPausedEntriesOfScopesSharingFile(t *testing.T) 
 		})
 	}
 }
+
+func TestRepeatedImportKeepsEntryPausedThroughLinkedScope(t *testing.T) {
+	m := fixture(t)
+	user, workspace := getTarget(t, m, "cursor", "User"), getTarget(t, m, "cursor", "Workspace")
+	writeFixture(t, user.Path, []byte(`{"mcpServers":{"docs":{"command":"npx"}}}`))
+	linkDirectory(t, filepath.Dir(user.Path), filepath.Dir(workspace.Path))
+	active, err := m.exportProfile()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := m.Act(getRow(t, m, workspace, "docs"), "disable", Definition{}); err != nil {
+		t.Fatal(err)
+	}
+	paused, err := m.exportProfile()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, profile := range []Profile{paused, active} {
+		name := []string{"paused", "active"}[i]
+		plan, err := m.planProfile(profile)
+		if err != nil {
+			t.Fatal(err)
+		}
+		planned, _, err := m.prepareProfileImport(plan)
+		if err != nil {
+			t.Fatal(err)
+		}
+		report, err := m.importProfile(plan)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if planned != report || report != (ProfileReport{Kept: 1}) {
+			t.Fatalf("%s profile: planned %+v, imported %+v, expected one kept registration", name, planned, report)
+		}
+		if rows, _ := m.List([]Target{user, workspace}); len(rows) != 1 || !rows[0].Parked {
+			t.Fatalf("%s profile: expected one paused registration, got %d", name, len(rows))
+		}
+	}
+}
+
+func TestImportIgnoresBrokenConfigurationOfSeparateScope(t *testing.T) {
+	m := fixture(t)
+	writeFixture(t, getTarget(t, m, "cursor", "Workspace").Path, []byte(`{"mcpServers":`))
+	plan, err := m.planProfile(Profile{Schema: profileSchema, Destinations: []ProfileDestination{
+		{Client: "cursor", Scope: "User", Format: "json", Active: `{"mcpServers":{"docs":{"command":"npx"}}}`},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if report, err := m.importProfile(plan); err != nil || report.Added != 1 {
+		t.Fatal(report, err)
+	}
+}
