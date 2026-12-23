@@ -359,3 +359,32 @@ func TestAddRejectsInvalidServerName(t *testing.T) {
 		t.Errorf("rejected names were saved: %v", rows)
 	}
 }
+
+func TestGeminiTypedURLIsListedAsStreamableHTTP(t *testing.T) {
+	m := fixture(t)
+	gemini := getTarget(t, m, "gemini", "User")
+	// "gemini mcp add --transport http" writes url with an explicit type.
+	writeFixture(t, gemini.Path, []byte(`{"mcpServers":{"remote":{"url":"https://example.com/mcp","type":"http"}}}`))
+	if row := getRow(t, m, gemini, "remote"); row.Transport != "http" {
+		t.Fatalf("transport = %q, want %q", row.Transport, "http")
+	}
+}
+
+func TestGeminiTypedURLConnectionStaysInURLField(t *testing.T) {
+	m := fixture(t)
+	gemini := getTarget(t, m, "gemini", "User")
+	original := `{"mcpServers":{"remote":{"url":"https://example.com/mcp","type":"http","headers":{"Authorization":"Bearer ${API_TOKEN}"}}}}`
+	writeFixture(t, gemini.Path, []byte(original))
+	if err := m.Act(getRow(t, m, gemini, "remote"), "connection", Definition{URL: "https://example.com/mcp"}); err != nil {
+		t.Fatal(err)
+	}
+	if raw := string(readFixture(t, gemini.Path)); raw != original {
+		t.Fatalf("saving an unchanged connection rewrote the entry:\n%s", raw)
+	}
+	if err := m.Act(getRow(t, m, gemini, "remote"), "connection", Definition{URL: "https://example.com/v2", ResetAuth: true}); err != nil {
+		t.Fatal(err)
+	}
+	if e := getRow(t, m, gemini, "remote").entry; len(e) != 2 || e["url"] != "https://example.com/v2" || e["type"] != "http" {
+		t.Fatalf("changed entry = %v, want only the new url and type http", e)
+	}
+}

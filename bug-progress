@@ -333,7 +333,7 @@
   - RED: 8130e92fc35794b77af14faab6f9088722a04df4, `cd MCPDashboard && go test -tags ci -count=1 -run '^TestEnvironmentFileIsReportedAsEnvironmentAuthentication$' -v .`, exit codes 1 and 1, both runs: `authentication = "—", want "Environment"`
   - Severity suggestion: Low - misleading label only
 
-- [ ] BH-bh1223-H03-04
+- [x] BH-bh1223-H03-04
   - Description: Streamable HTTP servers added by current Gemini CLI are listed as SSE, and Test HTTP is therefore disabled for them (selection() and probe() require transport http).
   - Location: MCPDashboard/manager.go:49 targetTransport (:57 returns sse for any Gemini url before looking at type)
   - Contract: README Client support lists Streamable HTTP for Gemini CLI. Gemini CLI source, github.com/google-gemini/gemini-cli main (0.76.0 nightly), read 2026-12-23: packages/cli/src/commands/mcp/add.ts:96-99 writes url plus type "http" for `--transport http`; packages/core/src/tools/mcp-client.ts:2612 selects StreamableHTTPClientTransport for that; config.ts:507 marks httpUrl deprecated in favor of url + type. Older CLI versions (0.17.1 checked) write httpUrl instead.

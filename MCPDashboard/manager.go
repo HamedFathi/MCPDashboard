@@ -55,7 +55,7 @@ func targetTransport(t Target, e object) string {
 		return "http"
 	case stringValue(e, "url") != "":
 		kind := stringValue(e, "type")
-		if kind == "sse" || t.ID == "gemini" {
+		if kind == "sse" || (t.ID == "gemini" && kind != "http") {
 			return "sse"
 		}
 		if kind == "ws" {
@@ -471,6 +471,11 @@ func changeConnection(t Target, name string, e object, d Definition) error {
 	replacement, err := makeEntry(t, d)
 	if err != nil {
 		return err
+	}
+	if value, exists := replacement["httpUrl"]; exists && stringValue(e, "httpUrl") == "" {
+		// Gemini entries with url and type "http" keep their URL in url.
+		delete(replacement, "httpUrl")
+		replacement["url"] = value
 	}
 	var changed []string
 	for _, field := range connectionFields {
