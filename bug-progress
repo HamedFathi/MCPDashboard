@@ -145,7 +145,7 @@
   - RED: 8130e92fc35794b77af14faab6f9088722a04df4, go test -tags ci -count=1 -run '^TestProbeAcceptsInitializeResponseAfterServerPingWithSameID$' -v . , exit codes 1 and 1, both runs: probe_stream_test.go:18: server ping was mistaken for the initialize response: endpoint did not complete the MCP initialize request
   - Severity suggestion: Low - needs a server that pings with id 1 before responding
 
-- [ ] BH-bh1223-H10-05
+- [x] BH-bh1223-H10-05
   - Description: A valid SSE response whose Content-Type uses different letter case is parsed as JSON and reported as failing.
   - Location: MCPDashboard/network.go:201 probe
   - Contract: RFC 9110 section 8.3.1: media type and subtype tokens are case-insensitive.

@@ -230,7 +230,7 @@ func probe(ctx context.Context, r Registration) (string, error) {
 	}
 	var reply message
 	body := io.LimitReader(resp.Body, 1<<20)
-	if strings.HasPrefix(resp.Header.Get("Content-Type"), "text/event-stream") {
+	if strings.HasPrefix(strings.ToLower(resp.Header.Get("Content-Type")), "text/event-stream") {
 		scanner := bufio.NewScanner(body)
 		scanner.Buffer(make([]byte, 4096), 1<<20)
 		var event strings.Builder
