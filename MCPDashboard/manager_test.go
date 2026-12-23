@@ -320,3 +320,16 @@ func TestPauseSucceedsWhenAnIdenticalCopyIsAlreadyPaused(t *testing.T) {
 		t.Fatal("identical copy was not paused")
 	}
 }
+
+func TestCodexConnectionChangeClearsOAuthScopes(t *testing.T) {
+	m := fixture(t)
+	codex := getTarget(t, m, "codex", "User")
+	writeFixture(t, codex.Path, []byte("[mcp_servers.remote]\nurl = \"https://example.com/mcp\"\nscopes = [\"files.read\"]\noauth_resource = \"https://example.com\"\n"))
+	change := Definition{URL: "https://other.example/mcp", ResetAuth: true}
+	if err := m.Act(getRow(t, m, codex, "remote"), "connection", change); err != nil {
+		t.Fatal(err)
+	}
+	if entry := getRow(t, m, codex, "remote").entry; entry["url"] != change.URL || entry["oauth_resource"] != nil || entry["scopes"] != nil {
+		t.Fatalf("connection change kept the previous server's OAuth settings: %v", entry)
+	}
+}

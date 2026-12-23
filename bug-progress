@@ -266,7 +266,7 @@
   - RED: 8130e92fc35794b77af14faab6f9088722a04df4, `cd MCPDashboard && go test -tags ci -count=1 -run '^TestEditsAcceptExistingClientServerName$' -v .`, exit codes 1 and 1, both runs: `connection edit rejected an existing registration: ...` and `auth edit rejected an existing registration: ...`
   - Severity suggestion: Medium - two main actions are unusable for such entries; no data is lost
 
-- [ ] BH-bh1223-H07-04
+- [x] BH-bh1223-H07-04
   - Description: Pointing a Codex server at another URL with auth clearing confirmed leaves the previous server's OAuth scopes in place, so the next login requests them from the new server. By the same omission, scopes alone never triggers the confirmation (from code reading, not covered by the test).
   - Location: MCPDashboard/manager.go:443 authFields (lists oauth_scopes; the Codex key is scopes)
   - Contract: README "Manage registrations": a connection change clears existing auth fields after confirmation. authFields is meant to cover Codex OAuth scopes and does clear the sibling oauth_resource. Installed Codex binary: RawMcpServerConfig field names include scopes, oauth, oauth_resource; the string oauth_scopes does not occur in it.

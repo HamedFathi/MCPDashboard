@@ -463,7 +463,7 @@ func (m Manager) Add(list []Target, d Definition, approvals map[string]*ConfigEr
 }
 
 var connectionFields = []string{"command", "args", "url", "httpUrl"}
-var authFields = []string{"env", "env_vars", "envFile", "headers", "http_headers", "env_http_headers", "bearer_token_env_var", "headersHelper", "http_headers_helper", "auth", "authProviderType", "oauth", "oauth_client_id", "oauth_resource", "oauth_scopes"}
+var authFields = []string{"env", "env_vars", "envFile", "headers", "http_headers", "env_http_headers", "bearer_token_env_var", "headersHelper", "http_headers_helper", "auth", "authProviderType", "oauth", "oauth_client_id", "oauth_resource", "scopes"}
 
 func changeConnection(t Target, name string, e object, d Definition) error {
 	d.Name, d.Transport = name, targetTransport(t, e)
