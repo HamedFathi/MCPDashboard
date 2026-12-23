@@ -111,9 +111,11 @@ func (c CatalogServer) Draft() Definition {
 	return d
 }
 
-var envRef = regexp.MustCompile(`^(Bearer )?\${(?:env:)?([A-Za-z_][A-Za-z0-9_]*)}$`)
+var envRef = regexp.MustCompile(`^(Bearer )?\${(env:)?([A-Za-z_][A-Za-z0-9_]*)}$`)
 
-func probeEnv(t Target, name string) (string, error) {
+var errClientVariable = errors.New("this header uses a client-specific variable; test in the client")
+
+func probeEnv(t Target, name string, expands bool) (string, error) {
 	if t.ID == "claude" {
 		// Claude Code reads its own credentials as empty but publishes only examples, so this list is partial.
 		switch strings.ToUpper(name) {
@@ -121,6 +123,9 @@ func probeEnv(t Target, name string) (string, error) {
 			"CLAUDE_CODE_OAUTH_TOKEN", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN", "HTTP_PROXY", "ALL_PROXY":
 			return "", fmt.Errorf("Claude Code does not send the credential variable %s; test in the client", name)
 		}
+	}
+	if !expands {
+		return "", errClientVariable
 	}
 	value, ok := os.LookupEnv(name)
 	if !ok || value == "" {
@@ -142,16 +147,20 @@ func probeHeaders(r Registration) (http.Header, error) {
 				return nil, errors.New("unsupported configured header")
 			}
 			if key == "env_http_headers" {
-				s = "${" + s + "}"
-			}
-			if parts := envRef.FindStringSubmatch(s); parts != nil {
-				value, err := probeEnv(r.Target, parts[2])
+				if s, err = probeEnv(r.Target, s, true); err != nil {
+					return nil, err
+				}
+			} else if parts := envRef.FindStringSubmatch(s); parts != nil {
+				// Codex sends header values as written, and only the editors read ${env:NAME}.
+				style := r.Target.EnvStyle
+				expands := style == "" || style != "codex" && (parts[2] != "") == (style == "editor")
+				value, err := probeEnv(r.Target, parts[3], expands)
 				if err != nil {
 					return nil, err
 				}
 				s = parts[1] + value
 			} else if strings.Contains(s, "${") {
-				return nil, errors.New("this header uses a client-specific variable; test in the client")
+				return nil, errClientVariable
 			}
 			if strings.ContainsAny(s, "\r\n") {
 				return nil, errors.New("a configured header contains a line break")
@@ -160,7 +169,7 @@ func probeHeaders(r Registration) (http.Header, error) {
 		}
 	}
 	if name := stringValue(r.entry, "bearer_token_env_var"); name != "" {
-		value, err := probeEnv(r.Target, name)
+		value, err := probeEnv(r.Target, name, true)
 		if err != nil {
 			return nil, err
 		}

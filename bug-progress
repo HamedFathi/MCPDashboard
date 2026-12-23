@@ -112,7 +112,7 @@
   - RED: 8130e92fc35794b77af14faab6f9088722a04df4, command above, exit codes 1 and 1, both "manager_test.go:262: missing playwright"
   - Severity suggestion: Medium - silent false success on add, remove and disable, but needs a settings file with repeated keys
 
-- [ ] BH-bh1223-H10-03
+- [x] BH-bh1223-H10-03
   - Description: probeHeaders ignores the target syntax and expands ${VAR} in Codex http_headers (static values) and VS Code headers (only ${env:VAR} is documented to read the environment). Test HTTP succeeds although the client does not read the environment there.
   - Location: MCPDashboard/network.go:114 envRef and :116-139 probeHeaders
   - Contract: targets.go EnvStyle and manager.go variableRef/applyAuth define the per-client syntax: codex uses env_http_headers names and editor uses ${env:NAME}. README "Test HTTP" uses the configured headers.
