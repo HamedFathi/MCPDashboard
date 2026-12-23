@@ -16,7 +16,7 @@ import (
 
 func (d *desktop) catalogContent() fyne.CanvasObject {
 	var list []CatalogServer
-	selected, next, request := -1, "", 0
+	selected, loaded, next, request := -1, "", "", 0
 	query := newEntry("Search by server name, e.g. github", "")
 	status := subdued("Search the official MCP Registry or browse its latest entries.")
 	details := subdued("Select an entry to review it.")
@@ -69,7 +69,7 @@ func (d *desktop) catalogContent() fyne.CanvasObject {
 		current := request
 		q, cursor := strings.TrimSpace(query.Text), ""
 		if appendResults {
-			cursor = next
+			q, cursor = loaded, next // a cursor is only valid for the search that returned it
 		}
 		more.Disable()
 		status.SetText("Loading registry entries…")
@@ -95,7 +95,7 @@ func (d *desktop) catalogContent() fyne.CanvasObject {
 					details.SetText("Select an entry to review it.")
 				}
 				list = append(list, data...)
-				next = cursor
+				loaded, next = q, cursor
 				results.Refresh()
 				enableButton(more, next != "")
 				status.SetText(fmt.Sprintf("%d entries loaded. Review a publisher before registering a server.", len(list)))

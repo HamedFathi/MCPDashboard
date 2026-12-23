@@ -13,7 +13,7 @@
   - RED: 8130e92fc35794b77af14faab6f9088722a04df4, `cd MCPDashboard && go test -tags ci -count=1 -run '^TestEditConnectionPreservesUntouchedArguments$' -v .`, exit codes 1 and 1, both runs: `editing the executable changed its arguments: got ["--profile" "--verbose"], want ["--profile" "" "--verbose"]` and the matching multiline mismatch
   - Severity suggestion: Medium - silent corruption of a client's launcher config, limited to entries with empty or multiline arguments; a backup is kept
 
-- [ ] BH-bh1223-H09-01
+- [x] BH-bh1223-H09-01
   - Description: Registry "Load more" combines the paging cursor of the loaded search with whatever text is currently in the search box. Editing the box without submitting and then clicking Load more appends results of the new query, starting after the old query's cursor. The list mixes two searches, entries of the new search sorting before the cursor are silently omitted, and the remaining pages of the loaded search are skipped. The same path is reachable after a failed new search, because Load more is re-enabled with the previous cursor.
   - Location: MCPDashboard/panels.go:63-79, catalogContent load closure (q read from query.Text while cursor = next)
   - Contract: searchRegistry sends search and cursor together, and nextCursor is returned for the search that produced it; Load more appends to the already loaded list (panels.go list = append(list, data...)), so it must continue that search. A new search starts only through Search registry or submitting the entry, both load(false).
