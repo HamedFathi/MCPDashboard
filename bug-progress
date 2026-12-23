@@ -311,7 +311,7 @@
   - RED: 8130e92fc35794b77af14faab6f9088722a04df4, go test -tags ci -count=1 -run '^TestProbeDoesNotSendClaudeCredentialVariableToWorkspaceServer$' -v . , exit codes 1 and 1, both runs: probe_credential_test.go:24: probe sent a Claude Code credential to a workspace server: HTTP 401: authenticate or check permissions in the target client
   - Severity suggestion: High - discloses an API key to a repository-chosen server; requires the user to select the row and confirm Test HTTP
 
-- [ ] BH-bh1223-H03-02
+- [x] BH-bh1223-H03-02
   - Description: Local servers added with `claude mcp add` and no variables are listed with Authentication "Environment", although none is configured, because an empty env object counts as authentication.
   - Location: MCPDashboard/manager.go:68 authLabel (presence check at :75)
   - Contract: authLabel's own "—" result for stdio entries without environment settings. An empty env object forwards nothing. The installed Claude Code CLI, run against a temporary config directory, wrote "env": {} for such a server. The nil checks treat empty header and env_vars collections the same way (from code reading, not covered by the test).

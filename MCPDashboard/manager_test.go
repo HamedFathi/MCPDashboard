@@ -578,3 +578,13 @@ func TestAddPreservesUnpairedSurrogateEscapeInUnrelatedSetting(t *testing.T) {
 		t.Fatalf("unrelated setting was rewritten:\n%s", raw)
 	}
 }
+
+func TestEmptyEnvironmentIsNotReportedAsAuthentication(t *testing.T) {
+	m := fixture(t)
+	claude := getTarget(t, m, "claude", "User")
+	// "claude mcp add" writes an empty env object when no variables are given.
+	writeFixture(t, claude.Path, []byte(`{"mcpServers":{"playwright":{"type":"stdio","command":"npx","args":["-y","@playwright/mcp@latest"],"env":{}}}}`))
+	if row := getRow(t, m, claude, "playwright"); row.Auth != "—" {
+		t.Fatalf("authentication = %q, want %q", row.Auth, "—")
+	}
+}

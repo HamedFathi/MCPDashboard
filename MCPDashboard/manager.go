@@ -68,12 +68,12 @@ func targetTransport(t Target, e object) string {
 }
 func authLabel(e object, kind string) string {
 	for _, key := range []string{"bearer_token_env_var", "env_http_headers", "headers", "http_headers", "http_headers_helper", "headersHelper"} {
-		if e[key] != nil {
+		if holdsAnything(e[key]) {
 			return "Headers / token"
 		}
 	}
 	if kind == "stdio" {
-		if e["env"] != nil || e["env_vars"] != nil {
+		if holdsAnything(e["env"]) || holdsAnything(e["env_vars"]) {
 			return "Environment"
 		}
 		return "—"
