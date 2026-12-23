@@ -478,3 +478,59 @@ func TestRemoveClaudeServerClearsOnlyItsOwnWorkspaceToggle(t *testing.T) {
 		})
 	}
 }
+
+func TestAddToCommentedGeminiSettingsKeepsJSONWithoutTrailingCommas(t *testing.T) {
+	m := fixture(t)
+	gemini := getTarget(t, m, "gemini", "User")
+	comment := []byte("// keep comment")
+	// Gemini CLI strips comments and then parses strict JSON.
+	loadable := func(data []byte) bool { return json.Valid(bytes.ReplaceAll(data, comment, nil)) }
+	input := []byte("{\n  // keep comment\n  \"theme\": \"dark\",\n  \"mcpServers\": {\n    \"existing\": {\"command\": \"npx\"}\n  }\n}\n")
+	if !loadable(input) {
+		t.Fatal("fixture must be loadable before the change")
+	}
+	writeFixture(t, gemini.Path, input)
+	if _, err := m.Add([]Target{gemini}, playwright(), nil); err != nil {
+		t.Fatal(err)
+	}
+	getRow(t, m, gemini, "playwright")
+	raw := readFixture(t, gemini.Path)
+	if !bytes.Contains(raw, comment) {
+		t.Fatal("lost existing comment")
+	}
+	if !loadable(raw) {
+		t.Fatalf("saving introduced trailing commas that Gemini CLI rejects:\n%s", raw)
+	}
+}
+func TestEncodeChangesOnlyEditedJSONMembers(t *testing.T) {
+	for _, tc := range []struct {
+		name, input, want string
+		change            func(object)
+	}{
+		{"remove before a spaced comma", `{"a":1 ,"b":2}`, `{"a":1 }`, func(v object) { delete(v, "b") }},
+		{"remove after a comment before the comma", `{"a":1 /* why */ ,"b":2}`, `{"a":1 /* why */ }`, func(v object) { delete(v, "b") }},
+		{"remove the only member", "{\n\t\"a\": 1\n}\n", "{}\n", func(v object) { delete(v, "a") }},
+		{"add after a comment", "{\n    \"a\": 1 // why\n    // spare\n\n    // last\n}", "{\n    \"a\": 1, // why\n    // spare\n    \"b\": {\n        \"c\": \"<&>\"\n    }\n\n    // last\n}", func(v object) { v["b"] = object{"c": "<&>"} }},
+		{"add a value to a one-line object", `{"a":[1,  2]}`, `{"a":[1,  2], "b": ["<x>"]}`, func(v object) { v["b"] = []string{"<x>"} }},
+		{"add an object to a one-line document", `{"a":{},"k":"\u0026"}`, "{\"a\":{\n    \"b\": {\n      \"c\": 1\n    }\n  },\"k\":\"\\u0026\"}", func(v object) { v["a"].(object)["b"] = object{"c": 1} }},
+		{"keep Windows line endings", "{\r\n\t\"a\": {} // why\r\n}\r\n", "{\r\n\t\"a\": {}, // why\r\n\t\"b\": {\r\n\t\t\"c\": 1\r\n\t}\r\n}\r\n", func(v object) { v["b"] = object{"c": 1} }},
+		{"replace a value", "{\n  \"a\": [1], // why\n  \"b\" : 2,\n}", "{\n  \"a\": [1,3], // why\n  \"b\" : 2,\n}", func(v object) { v["a"] = []int{1, 3} }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			path := filepath.Join(t.TempDir(), "settings.json")
+			writeFixture(t, path, []byte(tc.input))
+			c, err := loadConfig(path, false, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			tc.change(c.values)
+			got, err := c.encode()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if string(got) != tc.want {
+				t.Fatalf("got:\n%s\nwant:\n%s", got, tc.want)
+			}
+		})
+	}
+}

@@ -123,7 +123,7 @@
   - RED: 8130e92fc35794b77af14faab6f9088722a04df4, go test -tags ci -count=1 -run '^TestProbeDoesNotExpandVariablesTheClientSendsLiterally$' -v . , exit codes 1 and 1, both runs: probe_client_syntax_test.go:29: probe expanded a reference that Codex does not expand; probe error = <nil>
   - Severity suggestion: Medium - the test reports success for a configuration that fails in the client
 
-- [ ] BH-bh1223-H02-01
+- [x] BH-bh1223-H02-01
   - Description: Saving any change to a commented JSON config adds trailing commas that were not in the file, so a Gemini CLI settings.json that loaded before no longer parses.
   - Location: MCPDashboard/config.go:290 config.encode (hujson Value.Format emits trailing commas for every expanded composite once the input is non-standard JSON)
   - Contract: README promises unrelated settings are preserved and comments retained for managed clients; Gemini CLI strips comments and then uses strict JSON.parse (client behaviour from knowledge of its source, not checked against an installed CLI in this run).

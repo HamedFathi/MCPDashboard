@@ -263,6 +263,100 @@ func jsonDiff(path string, before, after object, ops *[]patchOp) {
 	}
 }
 
+// Find returns the first of several equal names while values holds the last, so only a repeated name can miss.
+var errRepeatedName = errors.New("configuration repeats a setting name; remove the duplicate and retry")
+
+// applyOp edits only the member named by op, so the rest of the user's document keeps its exact text.
+func applyOp(v *hujson.Value, op patchOp) error {
+	unit, outer, indent := "  ", "", ""
+	var obj *hujson.Object
+	var multiline bool
+	for i := range op.Path {
+		if op.Path[i] != '/' {
+			continue
+		}
+		parent, ok := v.Find(op.Path[:i]), false
+		if parent != nil {
+			obj, ok = parent.Value.(*hujson.Object)
+		}
+		if !ok {
+			return errRepeatedName
+		}
+		outer, indent = indent, indent+unit
+		multiline = bytes.Contains(obj.AfterExtra, []byte("\n"))
+		for _, member := range obj.Members {
+			extra := member.Name.BeforeExtra
+			if n := bytes.LastIndexByte(extra, '\n'); n >= 0 {
+				line := extra[n+1:]
+				indent, multiline = string(line[:len(line)-len(bytes.TrimLeft(line, " \t"))]), true
+			}
+		}
+		if i == 0 && len(obj.Members) > 0 && multiline && indent != "" {
+			unit = indent
+		}
+	}
+	target := v.Find(op.Path)
+	if (op.Op == "add") != (target == nil) {
+		return errRepeatedName
+	}
+	if op.Op != "replace" {
+		patch, err := json.Marshal([]patchOp{{op.Op, op.Path, nil}})
+		if err != nil {
+			return err
+		}
+		if err = v.Patch(patch); err != nil {
+			return err
+		}
+	}
+	if op.Op == "remove" {
+		if n := len(obj.Members); n > 0 {
+			// A non-nil AfterExtra on the last value would be written as a trailing comma.
+			last := &obj.Members[n-1].Value
+			obj.AfterExtra = append(bytes.Clone(last.AfterExtra), obj.AfterExtra...)
+			last.AfterExtra = nil
+		} else if len(bytes.TrimSpace(obj.AfterExtra)) == 0 {
+			obj.AfterExtra = nil
+		}
+		return nil
+	}
+	_, isObject := op.Value.(map[string]any)
+	var oneLine bool
+	if op.Op == "replace" {
+		oneLine = !isObject && !bytes.Contains(target.Pack(), []byte("\n"))
+	} else {
+		member := &obj.Members[len(obj.Members)-1]
+		target = &member.Value
+		target.BeforeExtra = hujson.Extra(" ")
+		oneLine = !isObject && !multiline && len(obj.Members) > 1
+		if oneLine {
+			member.Name.BeforeExtra = append(member.Name.BeforeExtra, ' ')
+		} else {
+			if !bytes.HasSuffix(member.Name.BeforeExtra, []byte("\n")) {
+				member.Name.BeforeExtra = append(member.Name.BeforeExtra, '\n')
+			}
+			member.Name.BeforeExtra = append(member.Name.BeforeExtra, indent...)
+			if !bytes.Contains(obj.AfterExtra, []byte("\n")) {
+				obj.AfterExtra = append(bytes.Clone(obj.AfterExtra), "\n"+outer...)
+			}
+		}
+	}
+	var text bytes.Buffer
+	enc := json.NewEncoder(&text)
+	enc.SetEscapeHTML(false)
+	if !oneLine {
+		enc.SetIndent(indent, unit)
+	}
+	if err := enc.Encode(op.Value); err != nil {
+		return err
+	}
+	value, err := hujson.Parse(text.Bytes())
+	if err != nil {
+		return err
+	}
+	target.Value = value.Value
+	return nil
+}
+
 func (c *config) encode() ([]byte, error) {
 	var data []byte
 	var err error
@@ -273,22 +367,24 @@ func (c *config) encode() ([]byte, error) {
 		data, err = json.MarshalIndent(c.values, "", "  ")
 		data = append(data, '\n')
 	default:
+		// Edit with LF only and restore CRLF afterwards; JSON strings cannot hold raw line breaks.
+		crlf := bytes.Contains(c.document, []byte("\r\n"))
 		var v hujson.Value
-		v, err = hujson.Parse(bytes.Clone(c.document))
+		v, err = hujson.Parse(bytes.ReplaceAll(c.document, []byte("\r\n"), []byte("\n")))
 		if err != nil {
 			return nil, err
 		}
 		var ops []patchOp
 		jsonDiff("", c.original, c.values, &ops)
-		patch, err := json.Marshal(ops)
-		if err != nil {
-			return nil, err
+		for _, op := range ops {
+			if err = applyOp(&v, op); err != nil {
+				return nil, err
+			}
 		}
-		if err = v.Patch(patch); err != nil {
-			return nil, err
-		}
-		v.Format()
 		data = v.Pack()
+		if crlf {
+			data = bytes.ReplaceAll(data, []byte("\n"), []byte("\r\n"))
+		}
 	}
 	if c.bom {
 		data = append([]byte{0xef, 0xbb, 0xbf}, data...)
