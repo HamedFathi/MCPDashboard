@@ -35,7 +35,7 @@
   - RED: 8130e92fc35794b77af14faab6f9088722a04df4, cd MCPDashboard && go test -tags ci -count=1 -run '^TestProfileCLIExportRejectsEmptyWorkspace$' -v . ; exit 1 and 1, both "exited 0, want 2"
   - Severity suggestion: Low - silently incomplete backup, needs an empty argument (typically an unset shell variable)
 
-- [ ] BH-bh1223-H13-01
+- [x] BH-bh1223-H13-01
   - Description: Importing a profile into a VS Code mcp.json whose "inputs" is null registers the servers but silently discards every incoming input definition, so a server using ${input:token} refers to an undefined input. The import reports success with settings=0, and repeating it does not repair the file.
   - Location: MCPDashboard/profile.go:246 mergeProfileInputs (non-array current value returns no merge), reached from MCPDashboard/profile.go:357-371 prepareProfileImport, where a present null counts as already configured
   - Contract: README "Export and import profiles" says a profile retains VS Code MCP inputs and only existing input IDs are preserved. Null means unset in this app: targetConfig comment "A null server collection represents an unset destination" and the existing "unset servers" case in TestAutoInitializeVSCodeSettings

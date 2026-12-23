@@ -190,3 +190,63 @@ func TestDestinationsSharingLinkedDirectoryAreRefusedWithoutWriting(t *testing.T
 		}
 	}
 }
+
+func TestProfileImportRestoresInputsWhenDestinationInputsAreNull(t *testing.T) {
+	m := fixture(t)
+	vs := getTarget(t, m, "vscode", "User")
+	writeFixture(t, vs.Path, []byte(`{"servers":null,"inputs":null}`))
+	plan, err := m.planProfile(Profile{Schema: profileSchema, Destinations: []ProfileDestination{{
+		Client: "vscode", Scope: "User", Format: "json",
+		Active: `{"servers":{"docs":{"command":"npx","env":{"TOKEN":"${input:token}"}}},"inputs":[{"id":"token","type":"promptString"}]}`,
+	}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	report, err := m.importProfile(plan)
+	if err != nil || report.Added != 1 {
+		t.Fatal(report, err)
+	}
+	c, err := targetConfig(vs, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	inputs, _ := c.values["inputs"].([]any)
+	if len(inputs) != 1 || report.Settings != 1 {
+		t.Fatalf("imported server lost its input definition: %d inputs, %d option groups restored", len(inputs), report.Settings)
+	}
+}
+
+func TestProfileImportAppliesGeminiPolicyWhenDestinationPolicyIsNull(t *testing.T) {
+	m := fixture(t)
+	g := getTarget(t, m, "gemini", "User")
+	writeFixture(t, g.Path, []byte(`{"mcp":null}`))
+	plan, err := m.planProfile(Profile{Schema: profileSchema, Destinations: []ProfileDestination{{
+		Client: "gemini", Scope: "User", Format: "json",
+		Active: `{"mcpServers":{"docs":{"command":"npx"}},"mcp":{"excluded":["docs"]}}`,
+	}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	report, err := m.importProfile(plan)
+	if err != nil || report.Added != 1 {
+		t.Fatal(report, err)
+	}
+	if state := getRow(t, m, g, "docs").State; state != "Filtered by config" || report.Settings != 1 {
+		t.Fatalf("excluded server imported as %q, %d option groups restored", state, report.Settings)
+	}
+}
+
+func TestProfileImportIgnoresNullOptions(t *testing.T) {
+	m := fixture(t)
+	vs := getTarget(t, m, "vscode", "User")
+	writeFixture(t, vs.Path, []byte(`{"inputs":null}`))
+	plan, err := m.planProfile(Profile{Schema: profileSchema, Destinations: []ProfileDestination{{
+		Client: "vscode", Scope: "User", Format: "json", Active: `{"inputs":null}`,
+	}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if report, err := m.importProfile(plan); err != nil || report.Settings != 0 {
+		t.Fatal("null options reported as restored", report, err)
+	}
+}

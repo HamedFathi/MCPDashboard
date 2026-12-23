@@ -350,15 +350,15 @@ func (m Manager) prepareProfileImport(plan []plannedDestination) (ProfileReport,
 			project["disabledMcpServers"] = current
 		}
 		for _, key := range portableExtras(t) {
-			incoming, exists := item.active[key]
-			if !exists {
+			// A null option is unset, the same as a missing one.
+			incoming, current := item.active[key], c.values[key]
+			if incoming == nil {
 				continue
 			}
-			current, already := c.values[key]
 			if key == "mcp" && hadEntries {
 				continue
 			}
-			if !already {
+			if current == nil {
 				c.values[key] = incoming
 				report.Settings++
 				continue
