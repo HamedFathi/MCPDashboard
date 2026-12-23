@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"fyne.io/fyne/v2"
@@ -273,11 +274,13 @@ func (d *desktop) editConnection() {
 		return
 	}
 	var source, args *widget.Entry
+	var shownArgs string
 	var fields []fyne.CanvasObject
 	if r.Transport == "stdio" {
 		source = newEntry("Executable", stringValue(r.entry, "command"))
 		var argsField fyne.CanvasObject
 		args, argsField = lineField("Arguments", "One argument per line.", "-y\n@playwright/mcp@latest", strings.Join(stringsValue(r.entry["args"]), "\n"), 5)
+		shownArgs = args.Text
 		fields = append(fields, field("Executable", source), argsField)
 	} else {
 		raw := stringValue(r.entry, "httpUrl")
@@ -299,6 +302,15 @@ func (d *desktop) editConnection() {
 		if args != nil {
 			spec.Command = strings.TrimSpace(source.Text)
 			spec.Args = splitLines(args.Text, false)
+			// Empty and multi-line arguments cannot be read back from one line each.
+			if original := stringsValue(r.entry["args"]); !slices.Equal(splitLines(shownArgs, false), original) {
+				if args.Text != shownArgs {
+					message.SetText("These arguments include an empty or multi-line value, so they cannot be edited here. Restore the original text to save other changes, or edit the arguments in the client's configuration file.")
+					message.Show()
+					return
+				}
+				spec.Args = original
+			}
 		} else {
 			spec.URL = strings.TrimSpace(source.Text)
 		}

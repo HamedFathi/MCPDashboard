@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"reflect"
 	"regexp"
 	"runtime"
 	"strings"
@@ -306,5 +307,128 @@ func TestHTTPTestKeepsNewestResultWhenEarlierProbeFinishesLast(t *testing.T) {
 	(<-driver.calls)()
 	if strings.Contains(d.status.Text, "succeeded") && !strings.Contains(d.status.Text, "alpha") {
 		t.Fatalf("earlier test replaced the newest result: %q", d.status.Text)
+	}
+}
+
+func TestEditConnectionPreservesUntouchedArguments(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		args []string
+	}{
+		{"empty argument", []string{"--profile", "", "--verbose"}},
+		{"multiline argument", []string{"-c", "import server\nserver.run()"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			m := fixture(t)
+			cursor := getTarget(t, m, "cursor", "User")
+			spec := Definition{Name: "local", Transport: "stdio", Command: "python", Args: tc.args}
+			if _, err := m.Add([]Target{cursor}, spec, nil); err != nil {
+				t.Fatal(err)
+			}
+			app := test.NewApp()
+			defer app.Quit()
+			d := buildDesktop(app, m)
+			d.window.Show()
+			defer d.window.Close()
+			d.table.Select(widget.TableCellID{Row: 0, Col: 0})
+			test.Tap(d.edit)
+
+			var command *widget.Entry
+			var save *widget.Button
+			for _, w := range app.Driver().AllWindows() {
+				if w.Title() != "Edit connection" {
+					continue
+				}
+				for _, o := range test.LaidOutObjects(w.Content()) {
+					switch x := o.(type) {
+					case *widget.Entry:
+						if !x.MultiLine {
+							command = x
+						}
+					case *widget.Button:
+						if x.Text == "Save connection" {
+							save = x
+						}
+					}
+				}
+			}
+			if command == nil || save == nil || command.Text != "python" {
+				t.Fatal("connection editor unavailable")
+			}
+			command.SetText("python3")
+			test.Tap(save)
+
+			entry := getRow(t, m, cursor, "local").entry
+			if entry["command"] != "python3" {
+				t.Fatalf("executable was not saved: %v", entry["command"])
+			}
+			if got := stringsValue(entry["args"]); !reflect.DeepEqual(got, tc.args) {
+				t.Fatalf("editing the executable changed its arguments: got %q, want %q", got, tc.args)
+			}
+		})
+	}
+}
+
+func TestEditConnectionRefusesArgumentEditsItCannotRepresent(t *testing.T) {
+	for _, original := range [][]string{
+		{"--profile", "", "--verbose"},
+		{"--verbose", "-c", "import server\nserver.run()"},
+	} {
+		m := fixture(t)
+		cursor := getTarget(t, m, "cursor", "User")
+		spec := Definition{Name: "local", Transport: "stdio", Command: "python", Args: original}
+		if _, err := m.Add([]Target{cursor}, spec, nil); err != nil {
+			t.Fatal(err)
+		}
+		app := test.NewApp()
+		defer app.Quit()
+		d := buildDesktop(app, m)
+		d.window.Show()
+		defer d.window.Close()
+		d.table.Select(widget.TableCellID{Row: 0, Col: 0})
+		test.Tap(d.edit)
+
+		var args *widget.Entry
+		var save *widget.Button
+		for _, w := range app.Driver().AllWindows() {
+			if w.Title() != "Edit connection" {
+				continue
+			}
+			for _, o := range test.LaidOutObjects(w.Content()) {
+				switch x := o.(type) {
+				case *widget.Entry:
+					if x.MultiLine {
+						args = x
+					}
+				case *widget.Button:
+					if x.Text == "Save connection" {
+						save = x
+					}
+				}
+			}
+		}
+		if args == nil || save == nil {
+			t.Fatal("connection editor unavailable")
+		}
+		args.SetText(strings.Replace(args.Text, "--verbose", "--quiet", 1))
+		test.Tap(save)
+
+		if got := stringsValue(getRow(t, m, cursor, "local").entry["args"]); !reflect.DeepEqual(got, original) {
+			t.Fatalf("editing one argument changed the others: got %q, want %q", got, original)
+		}
+		explained := false
+		for _, w := range app.Driver().AllWindows() {
+			if w.Title() != "Edit connection" {
+				continue
+			}
+			for _, o := range test.LaidOutObjects(w.Content()) {
+				if l, ok := o.(*widget.Label); ok && l.Visible() && strings.Contains(l.Text, "cannot be edited here") {
+					explained = true
+				}
+			}
+		}
+		if !explained {
+			t.Fatal("refused edit was not explained")
+		}
 	}
 }

@@ -2,7 +2,7 @@
 
 ## Run bh1223 (scope: repository, baseline 8130e92fc35794b77af14faab6f9088722a04df4)
 
-- [ ] BH-bh1223-H17-01
+- [x] BH-bh1223-H17-01
   - Description: Edit connection silently rewrites arguments the user never touched. An existing empty argument is dropped and an argument containing a newline (for example a `python -c` or `sh -c` script) is split into several, so changing only the executable corrupts a working launcher in the client's config.
   - Location: MCPDashboard/editor.go:280 and :301, (*desktop).editConnection; lossy newline join followed by splitLines (editor.go:21)
   - Contract: README "Manage registrations": Edit connection updates the URL or local launcher; README "Settings files": unrelated settings are preserved. Client `args` is an array of strings in which empty and multiline items are valid.
