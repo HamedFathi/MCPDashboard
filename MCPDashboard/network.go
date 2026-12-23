@@ -208,6 +208,10 @@ func probe(ctx context.Context, r Registration) (string, error) {
 		return "", errors.New("invalid server URL")
 	}
 	req.Header = headers
+	// net/http ignores a Host entry in the header map.
+	if host := headers.Get("Host"); host != "" {
+		req.Host = host
+	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json, text/event-stream")
 	client := &http.Client{Timeout: 12 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}

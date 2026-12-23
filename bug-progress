@@ -167,7 +167,7 @@
   - RED: 8130e92fc35794b77af14faab6f9088722a04df4, command above, exit codes 1 and 1, both "dry run and import disagree: dry run accepted true, import accepted false" (BH-bh1223-H14-01.red.txt). Run on Windows using a junction; the symlink branch for Linux and macOS was not run.
   - Severity suggestion: Low - needs linked client directories, fails without data loss, but the preview is wrong and the advice to retry is misleading
 
-- [ ] BH-bh1223-H10-06
+- [x] BH-bh1223-H10-06
   - Description: A configured Host header is silently dropped, so the probe can reach a different virtual host than the one configured.
   - Location: MCPDashboard/network.go:182 probe
   - Contract: README "Test HTTP" performs the request using configured headers. Go net/http ignores Host in Request.Header and requires Request.Host.
