@@ -65,7 +65,14 @@ func runProfileCLI(args []string, stdout, stderr io.Writer, manager func() (Mana
 	flags.SetOutput(io.Discard)
 	var file, workspace string
 	var overwrite, dryRun bool
-	flags.StringVar(&workspace, "workspace", "", "workspace folder")
+	// A supplied blank value, such as an unset shell variable, must not act like an omitted flag.
+	flags.Func("workspace", "workspace folder", func(value string) error {
+		if strings.TrimSpace(value) == "" {
+			return errors.New("the workspace path must not be blank")
+		}
+		workspace = value
+		return nil
+	})
 	switch command {
 	case "export":
 		flags.StringVar(&file, "output", "", "output .mcpd file")

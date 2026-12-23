@@ -24,7 +24,7 @@
   - RED: 8130e92fc35794b77af14faab6f9088722a04df4, the command above run twice, exit 1 and 1, both `Load more requested search "slack" with cursor "after-github"; want search "github" with its own cursor`
   - Severity suggestion: Low - wrong and incomplete results in a browse list, no data loss, corrected by searching again
 
-- [ ] BH-bh1223-H16-01
+- [x] BH-bh1223-H16-01
   - Description: An explicitly supplied but empty --workspace value is silently ignored. `export --output backup.mcpd --workspace "$PROJECT"` with PROJECT unset exits 0 and writes a backup without the workspace registrations the caller asked for.
   - Location: MCPDashboard/profile_cli.go:109 runProfileCLI (`if workspace != ""` cannot tell an empty value from an omitted flag)
   - Contract: README "Command-line import and export": `--workspace DIR` "Use the specified project folder. Export without this flag includes user scopes only"; exit status "2 for invalid arguments". Sibling required path values (--output "", --input "") are rejected with 2 at profile_cli.go:89, and a blank " " workspace already fails. The README does not mention an empty value explicitly; exit code 2 is derived from the sibling checks.

@@ -145,3 +145,35 @@ func TestProfileCLIOverwriteRefusesSymlink(t *testing.T) {
 		t.Fatal(message)
 	}
 }
+
+func TestProfileCLIExportRejectsEmptyWorkspace(t *testing.T) {
+	m := fixture(t)
+	if _, err := m.Add([]Target{getTarget(t, m, "vscode", "User"), getTarget(t, m, "vscode", "Workspace")}, playwright(), nil); err != nil {
+		t.Fatal(err)
+	}
+	// An unset shell variable in --workspace "$PROJECT" arrives as an empty value.
+	path := filepath.Join(t.TempDir(), "backup.mcpd")
+	cliFor(t, m)(2, "export", "--output", path, "--workspace", "")
+	if _, err := os.Stat(path); !os.IsNotExist(err) {
+		t.Fatalf("rejected export wrote a profile: %v", err)
+	}
+}
+
+func TestProfileCLIImportRejectsBlankWorkspace(t *testing.T) {
+	m := fixture(t)
+	path := filepath.Join(t.TempDir(), "profile.json")
+	data, err := json.Marshal(fileTestProfile())
+	if err != nil {
+		t.Fatal(err)
+	}
+	writeFixture(t, path, data)
+	for _, workspace := range []string{"", " "} {
+		_, message := cliFor(t, m)(2, "import", "--input", path, "--workspace", workspace)
+		if !strings.Contains(message, "workspace") {
+			t.Fatal(message)
+		}
+		if _, err := os.Stat(getTarget(t, m, "vscode", "User").Path); !os.IsNotExist(err) {
+			t.Fatalf("rejected import changed a configuration: %v", err)
+		}
+	}
+}
