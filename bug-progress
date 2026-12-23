@@ -57,7 +57,7 @@
   - RED: 8130e92fc35794b77af14faab6f9088722a04df4, go test -tags ci -count=1 -run '^TestProbeDoesNotSendUnexpandedURLVariable$' -v . , exit codes 1 and 1, both runs: probe_url_variable_test.go:23: probe sent the variable reference instead of its value: HTTP 401: authenticate or check permissions in the target client
   - Severity suggestion: Medium - a working registration is reported as an authentication failure
 
-- [ ] BH-bh1223-H10-02
+- [x] BH-bh1223-H10-02
   - Description: Test HTTP sends Gemini CLI brace-less $VAR header references literally, so a valid Gemini registration is reported as failing.
   - Location: MCPDashboard/network.go:114 envRef and :131-139 probeHeaders
   - Contract: README "Test HTTP" uses environment values available to MCPDashboard. Gemini CLI documents both $VAR_NAME and ${VAR_NAME} in settings.json strings. probeHeaders guards only against "${".

@@ -113,6 +113,9 @@ func (c CatalogServer) Draft() Definition {
 
 var envRef = regexp.MustCompile(`^(Bearer )?\${(env:)?([A-Za-z_][A-Za-z0-9_]*)}$`)
 
+// Gemini CLI also expands $NAME, anywhere in a value.
+var geminiRef = regexp.MustCompile(`\$([A-Za-z_][A-Za-z0-9_]*)`)
+
 var errClientVariable = errors.New("this header uses a client-specific variable; test in the client")
 
 func probeEnv(t Target, name string, expands bool) (string, error) {
@@ -145,6 +148,9 @@ func probeHeaders(r Registration) (http.Header, error) {
 			s, ok := value.(string)
 			if !ok || !headerName.MatchString(name) {
 				return nil, errors.New("unsupported configured header")
+			}
+			if r.Target.ID == "gemini" {
+				s = geminiRef.ReplaceAllString(s, "$${$1}")
 			}
 			if key == "env_http_headers" {
 				if s, err = probeEnv(r.Target, s, true); err != nil {
@@ -192,7 +198,7 @@ func probe(ctx context.Context, r Registration) (string, error) {
 		raw = stringValue(r.entry, "url")
 	}
 	// Not expanded: a repository's config could name both the server and the secret to send it.
-	if strings.Contains(raw, "${") {
+	if strings.Contains(raw, "${") || r.Target.ID == "gemini" && geminiRef.MatchString(raw) {
 		return "", errors.New("this URL uses a client-specific variable; test in the client")
 	}
 	headers, err := probeHeaders(r)
