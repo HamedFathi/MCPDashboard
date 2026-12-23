@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -450,11 +451,11 @@ func changeConnection(t Target, name string, e object, d Definition) error {
 	}
 	changed := false
 	for _, field := range connectionFields {
-		old, newValue := e[field], replacement[field]
+		same := reflect.DeepEqual(e[field], replacement[field])
 		if field == "args" {
-			old, newValue = stringsValue(old), stringsValue(newValue)
+			same = slices.Equal(stringsValue(e[field]), stringsValue(replacement[field]))
 		}
-		if !reflect.DeepEqual(old, newValue) {
+		if !same {
 			changed = true
 		}
 	}

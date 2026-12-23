@@ -246,3 +246,15 @@ func TestProbeWithEnvironment(t *testing.T) {
 		t.Fatal(result, err)
 	}
 }
+func TestUnchangedConnectionWithEmptyArgumentsKeepsAuth(t *testing.T) {
+	m := fixture(t)
+	cursor := getTarget(t, m, "cursor", "User")
+	writeFixture(t, cursor.Path, []byte(`{"mcpServers":{"local":{"command":"uvx","args":[],"env":{"API_KEY":"${env:API_KEY}"}}}}`))
+	unchanged := Definition{Command: "uvx", ResetAuth: true}
+	if err := m.Act(getRow(t, m, cursor, "local"), "connection", unchanged); err != nil {
+		t.Fatal(err)
+	}
+	if env, _ := getRow(t, m, cursor, "local").entry["env"].(map[string]any); env["API_KEY"] != "${env:API_KEY}" {
+		t.Fatalf("saving an unchanged connection cleared its environment: %v", env)
+	}
+}
