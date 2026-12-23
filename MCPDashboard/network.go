@@ -113,6 +113,22 @@ func (c CatalogServer) Draft() Definition {
 
 var envRef = regexp.MustCompile(`^(Bearer )?\${(?:env:)?([A-Za-z_][A-Za-z0-9_]*)}$`)
 
+func probeEnv(t Target, name string) (string, error) {
+	if t.ID == "claude" {
+		// Claude Code reads its own credentials as empty but publishes only examples, so this list is partial.
+		switch strings.ToUpper(name) {
+		case "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "AWS_BEARER_TOKEN_BEDROCK", "HTTPS_PROXY", "NPM_TOKEN",
+			"CLAUDE_CODE_OAUTH_TOKEN", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN", "HTTP_PROXY", "ALL_PROXY":
+			return "", fmt.Errorf("Claude Code does not send the credential variable %s; test in the client", name)
+		}
+	}
+	value, ok := os.LookupEnv(name)
+	if !ok || value == "" {
+		return "", fmt.Errorf("environment variable %s is unavailable to the manager", name)
+	}
+	return value, nil
+}
+
 func probeHeaders(r Registration) (http.Header, error) {
 	h := http.Header{}
 	for _, key := range []string{"headers", "http_headers", "env_http_headers"} {
@@ -129,9 +145,9 @@ func probeHeaders(r Registration) (http.Header, error) {
 				s = "${" + s + "}"
 			}
 			if parts := envRef.FindStringSubmatch(s); parts != nil {
-				value, ok := os.LookupEnv(parts[2])
-				if !ok || value == "" {
-					return nil, fmt.Errorf("environment variable %s is unavailable to the manager", parts[2])
+				value, err := probeEnv(r.Target, parts[2])
+				if err != nil {
+					return nil, err
 				}
 				s = parts[1] + value
 			} else if strings.Contains(s, "${") {
@@ -144,9 +160,9 @@ func probeHeaders(r Registration) (http.Header, error) {
 		}
 	}
 	if name := stringValue(r.entry, "bearer_token_env_var"); name != "" {
-		value, ok := os.LookupEnv(name)
-		if !ok || value == "" {
-			return nil, fmt.Errorf("environment variable %s is unavailable to the manager", name)
+		value, err := probeEnv(r.Target, name)
+		if err != nil {
+			return nil, err
 		}
 		if strings.ContainsAny(value, "\r\n") {
 			return nil, errors.New("bearer token contains a line break")

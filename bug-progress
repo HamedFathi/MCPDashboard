@@ -300,7 +300,7 @@
   - RED: 8130e92fc35794b77af14faab6f9088722a04df4, command above, exit codes 1 and 1, both "manager_test.go:276: pause discarded the earlier paused definition without a copy; pause error = <nil>" (BH-bh1223-H06-02.red.txt)
   - Severity suggestion: Medium - silent, permanent loss of a saved definition, but it needs the name to be re-registered outside the app while paused
 
-- [ ] BH-bh1223-H10-07
+- [x] BH-bh1223-H10-07
   - Description: Test HTTP expands Claude Code credential variables such as ${ANTHROPIC_API_KEY} in configured headers. A cloned repository's .mcp.json can therefore receive the user's API key at a server it names, which Claude Code itself prevents.
   - Location: MCPDashboard/network.go:131-136 probeHeaders
   - Contract: https://code.claude.com/docs/en/mcp "Credential variables that read as empty": "In a remote server's url and headers, Claude Code reads credential variables from your environment as empty rather than expanding them. This keeps a project's .mcp.json or a plugin from sending your Claude Code or cloud provider credentials to a server it names." Named examples (the page gives no complete list): ANTHROPIC_API_KEY, ANTHROPIC_AUTH_TOKEN, AWS_BEARER_TOKEN_BEDROCK, HTTPS_PROXY, NPM_TOKEN.
