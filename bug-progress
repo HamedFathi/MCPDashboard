@@ -134,7 +134,7 @@
   - RED: 8130e92fc35794b77af14faab6f9088722a04df4, go test -tags ci -count=1 -run '^TestAddToCommentedGeminiSettingsKeepsJSONWithoutTrailingCommas$' -v . , exit codes 1 and 1, same assertion both runs (BH-bh1223-H02-01.red.txt)
   - Severity suggestion: High - a successful save can make the whole client settings file unreadable to its client
 
-- [ ] BH-bh1223-H10-04
+- [x] BH-bh1223-H10-04
   - Description: An SSE server request with id 1 is taken for the initialize response, so a conforming endpoint is reported as failing.
   - Location: MCPDashboard/network.go:206-210 probe
   - Contract: MCP Streamable HTTP allows server requests on the stream before the response, and the lifecycle allows server pings before initialized. Request ids are scoped to the sender. A message with a method is not a response.

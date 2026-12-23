@@ -209,11 +209,13 @@ func probe(ctx context.Context, r Registration) (string, error) {
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		return "", fmt.Errorf("endpoint returned HTTP %d", resp.StatusCode)
 	}
-	var reply struct {
+	type message struct {
 		JSONRPC string
 		ID      json.RawMessage
+		Method  string
 		Result  struct{ ProtocolVersion string }
 	}
+	var reply message
 	body := io.LimitReader(resp.Body, 1<<20)
 	if strings.HasPrefix(resp.Header.Get("Content-Type"), "text/event-stream") {
 		scanner := bufio.NewScanner(body)
@@ -222,7 +224,10 @@ func probe(ctx context.Context, r Registration) (string, error) {
 		for scanner.Scan() {
 			line := scanner.Text()
 			if line == "" && event.Len() > 0 {
-				if json.Unmarshal([]byte(event.String()), &reply) == nil && string(reply.ID) == "1" {
+				var next message
+				// Server requests have their own ids, so only a message without a method can be the reply.
+				if json.Unmarshal([]byte(event.String()), &next) == nil && string(next.ID) == "1" && next.Method == "" {
+					reply = next
 					break
 				}
 				event.Reset()
