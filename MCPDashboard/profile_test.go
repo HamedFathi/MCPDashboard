@@ -3,7 +3,9 @@ package main
 import (
 	"encoding/json"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -115,5 +117,76 @@ func TestProfileErrorsAndExistingRegistration(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Dir(vs.Path)); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func linkDirectory(t *testing.T, target, link string) {
+	t.Helper()
+	err := os.Symlink(target, link)
+	if err != nil && runtime.GOOS == "windows" {
+		// Junctions work without the privilege Windows requires for symlinks.
+		err = exec.Command("cmd", "/c", "mklink", "/J", link, target).Run()
+	}
+	if err != nil {
+		t.Skipf("linking directories is unavailable: %v", err)
+	}
+}
+func TestProfileDryRunMatchesImportWhenDestinationsShareLinkedDirectory(t *testing.T) {
+	m := fixture(t)
+	shared := filepath.Dir(getTarget(t, m, "cursor", "User").Path)
+	if err := os.Mkdir(shared, 0700); err != nil {
+		t.Fatal(err)
+	}
+	linkDirectory(t, shared, filepath.Dir(getTarget(t, m, "cursor", "Workspace").Path))
+	active := `{"mcpServers":{"playwright":{"command":"npx"}}}`
+	plan, err := m.planProfile(Profile{Schema: profileSchema, Destinations: []ProfileDestination{
+		{Client: "cursor", Scope: "User", Format: "json", Active: active},
+		{Client: "cursor", Scope: "Workspace", Format: "json", Active: active},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _, dryErr := m.prepareProfileImport(plan)
+	_, importErr := m.importProfile(plan)
+	if (dryErr == nil) != (importErr == nil) {
+		t.Fatalf("dry run and import disagree: dry run accepted %t, import accepted %t", dryErr == nil, importErr == nil)
+	}
+}
+func TestDestinationsSharingLinkedDirectoryAreRefusedWithoutWriting(t *testing.T) {
+	original := []byte(`{"mcpServers":{"existing":{"command":"npx"}}}`)
+	for _, linked := range []bool{true, false} {
+		m := fixture(t)
+		user, workspace := getTarget(t, m, "cursor", "User"), getTarget(t, m, "cursor", "Workspace")
+		writeFixture(t, user.Path, original)
+		if linked {
+			linkDirectory(t, filepath.Dir(user.Path), filepath.Dir(workspace.Path))
+		}
+		active := `{"mcpServers":{"imported":{"command":"npx"}}}`
+		plan, err := m.planProfile(Profile{Schema: profileSchema, Destinations: []ProfileDestination{
+			{Client: "cursor", Scope: "User", Format: "json", Active: active},
+			{Client: "cursor", Scope: "Workspace", Format: "json", Active: active},
+		}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, addErr := m.Add([]Target{user, workspace}, playwright(), nil)
+		_, importErr := m.importProfile(plan)
+		for _, err := range []error{addErr, importErr} {
+			if linked && (err == nil || !strings.Contains(err.Error(), "resolve to the same file")) {
+				t.Fatalf("shared file was not refused: %v", err)
+			}
+			if !linked && err != nil {
+				t.Fatalf("separate files were refused: %v", err)
+			}
+		}
+		if linked && string(readFixture(t, user.Path)) != string(original) {
+			t.Fatal("refused change modified the shared file")
+		}
+		if !linked {
+			for _, target := range []Target{user, workspace} {
+				getRow(t, m, target, "imported")
+				getRow(t, m, target, "playwright")
+			}
+		}
 	}
 }

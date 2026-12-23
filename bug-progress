@@ -156,7 +156,7 @@
   - RED: 8130e92fc35794b77af14faab6f9088722a04df4, go test -tags ci -count=1 -run '^TestProbeReadsEventStreamWithMixedCaseMediaType$' -v . , exit codes 1 and 1, both runs: probe_media_type_test.go:17: media type comparison must ignore case: endpoint did not return an MCP initialization response
   - Severity suggestion: Low - uncommon server casing
 
-- [ ] BH-bh1223-H14-01
+- [x] BH-bh1223-H14-01
   - Description: When two profile destinations reach one physical file through a linked directory (for example project/.cursor linked to ~/.cursor), import --dry-run reports success and counts every registration, but the real import always fails with "changed during the operation; retry". Retrying cannot help. The import rolls back, so no data is lost.
   - Location: MCPDashboard/profile.go:300 prepareProfileImport (seenPaths compares path strings); config.go:108 loadConfig keeps the unresolved path when the leaf file does not exist, and EvalSymlinks does not resolve Windows junctions even when it does. Manager.Add has the same check at its "two selected destinations resolve to the same file" guard.
   - Contract: README CLI table, "import --dry-run: Check the profile and destination settings and report the changes"; the guard's own error "two profile destinations resolve to the same file" states the intended detection

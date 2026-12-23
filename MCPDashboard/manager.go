@@ -396,6 +396,28 @@ func (m Manager) List(list []Target) ([]Registration, []string) {
 	return rows, warnings
 }
 
+// EvalSymlinks leaves Windows junctions and missing files unresolved, so compare the nearest existing directories.
+func includesFile(files []string, file string) bool {
+	dir, rest := existingDir(file)
+	for _, other := range files {
+		otherDir, otherRest := existingDir(other)
+		if other == file || rest == otherRest && os.SameFile(dir, otherDir) {
+			return true
+		}
+	}
+	return false
+}
+func existingDir(file string) (os.FileInfo, string) {
+	dir, rest := filepath.Dir(file), filepath.Base(file)
+	for {
+		info, err := os.Stat(dir)
+		if err == nil || dir == filepath.Dir(dir) {
+			return info, rest
+		}
+		dir, rest = filepath.Dir(dir), filepath.Join(filepath.Base(dir), rest)
+	}
+}
+
 func (m Manager) Add(list []Target, d Definition, approvals map[string]*ConfigError) ([]string, error) {
 	if len(list) == 0 {
 		return nil, errors.New("select at least one destination")
@@ -403,7 +425,7 @@ func (m Manager) Add(list []Target, d Definition, approvals map[string]*ConfigEr
 	var backups []string
 	err := m.locked(func() error {
 		var changes []*config
-		seen := map[string]bool{}
+		var seen []string
 		for _, t := range list {
 			e, err := makeEntry(t, d)
 			if err != nil {
@@ -413,10 +435,10 @@ func (m Manager) Add(list []Target, d Definition, approvals map[string]*ConfigEr
 			if err != nil {
 				return err
 			}
-			if seen[c.file] {
+			if includesFile(seen, c.file) {
 				return errors.New("two selected destinations resolve to the same file")
 			}
-			seen[c.file] = true
+			seen = append(seen, c.file)
 			p, err := loadConfig(m.parkedFile(t), t.ID == "codex", nil)
 			if err != nil {
 				return fmt.Errorf("paused registration data: %v", err)

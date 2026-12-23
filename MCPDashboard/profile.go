@@ -290,17 +290,17 @@ func (m Manager) importProfile(plan []plannedDestination) (ProfileReport, error)
 func (m Manager) prepareProfileImport(plan []plannedDestination) (ProfileReport, []*config, error) {
 	var report ProfileReport
 	var changes []*config
-	seenPaths := map[string]bool{}
+	var seenPaths []string
 	for _, item := range plan {
 		t := item.target
 		c, err := targetConfig(t, nil)
 		if err != nil {
 			return ProfileReport{}, nil, fmt.Errorf("import %s: %w", t.String(), err)
 		}
-		if seenPaths[c.file] {
+		if includesFile(seenPaths, c.file) {
 			return ProfileReport{}, nil, errors.New("two profile destinations resolve to the same file")
 		}
-		seenPaths[c.file] = true
+		seenPaths = append(seenPaths, c.file)
 		p, err := loadConfig(m.parkedFile(t), t.ID == "codex", nil)
 		if err != nil {
 			return ProfileReport{}, nil, fmt.Errorf("import paused %s: %w", t.String(), err)
