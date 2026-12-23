@@ -73,7 +73,7 @@ func authLabel(e object, kind string) string {
 		}
 	}
 	if kind == "stdio" {
-		if holdsAnything(e["env"]) || holdsAnything(e["env_vars"]) {
+		if holdsAnything(e["env"]) || holdsAnything(e["env_vars"]) || holdsAnything(e["envFile"]) {
 			return "Environment"
 		}
 		return "—"

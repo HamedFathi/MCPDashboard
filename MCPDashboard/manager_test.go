@@ -588,3 +588,12 @@ func TestEmptyEnvironmentIsNotReportedAsAuthentication(t *testing.T) {
 		t.Fatalf("authentication = %q, want %q", row.Auth, "—")
 	}
 }
+
+func TestEnvironmentFileIsReportedAsEnvironmentAuthentication(t *testing.T) {
+	m := fixture(t)
+	vs := getTarget(t, m, "vscode", "Workspace")
+	writeFixture(t, vs.Path, []byte(`{"servers":{"files":{"type":"stdio","command":"npx","args":["-y","files"],"envFile":"${workspaceFolder}/.env"}}}`))
+	if row := getRow(t, m, vs, "files"); row.Auth != "Environment" {
+		t.Fatalf("authentication = %q, want %q", row.Auth, "Environment")
+	}
+}

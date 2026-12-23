@@ -322,7 +322,7 @@
   - RED: 8130e92fc35794b77af14faab6f9088722a04df4, `cd MCPDashboard && go test -tags ci -count=1 -run '^TestEmptyEnvironmentIsNotReportedAsAuthentication$' -v .`, exit codes 1 and 1, both runs: `authentication = "Environment", want "—"`
   - Severity suggestion: Low - misleading label only
 
-- [ ] BH-bh1223-H03-03
+- [x] BH-bh1223-H03-03
   - Description: A local server whose variables come from envFile (used by VS Code and Cursor) is listed as having no authentication.
   - Location: MCPDashboard/manager.go:68 authLabel (check at :75)
   - Contract: authFields in manager.go lists envFile with env and env_vars as authentication that must be confirmed before clearing, so a connection edit on this row reports existing authentication while the column shows none.
